@@ -1,7 +1,8 @@
 /**
- * Non-GUI headless smoke test for the built site ("启明" rewrite).
- * Launches an isolated headless Edge process (no desktop windows, no user profile),
- * renders vite preview on 127.0.0.1:4173, exercises interactions and saves screenshots.
+ * Non-GUI headless verification of the 5 homepage concepts (V1–V5).
+ * Launches an isolated headless Edge process, serves vite preview, exercises
+ * interactions on every concept (zh/en, dark/light, desktop/mobile), and saves
+ * screenshots to artifacts/variants/ for manual visual review.
  */
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
@@ -9,7 +10,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
-const OUT = path.join(ROOT, 'artifacts', 'visual-check')
+const OUT = path.join(ROOT, 'artifacts', 'variants')
 fs.rmSync(OUT, { recursive: true, force: true })
 fs.mkdirSync(OUT, { recursive: true })
 
@@ -28,7 +29,6 @@ if (!executablePath) {
 const PORT = 4173
 const BASE = `http://127.0.0.1:${PORT}`
 
-// Isolate external GitHub API quota (anonymous 403 rate limits) in headless checks.
 async function mockGitHub(route) {
   const url = route.request().url()
   const headers = { 'Access-Control-Allow-Origin': '*', 'content-type': 'application/json' }
@@ -87,189 +87,250 @@ function assert(cond, label) {
   }
 }
 
-const preview = await startPreview()
-let browser
-try {
-  browser = await chromium.launch({ executablePath, headless: true })
-  const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1 })
-  await context.route('https://api.github.com/**', mockGitHub)
-  const page = await context.newPage()
-  const pageErrors = []
-  const consoleErrors = []
-  page.on('pageerror', (e) => pageErrors.push(String(e)))
-  page.on('console', (msg) => {
-    if (msg.type() === 'error') consoleErrors.push(msg.text())
-  })
+async function snap(page, name, fullPage = false) {
+  const file = path.join(OUT, `${name}.png`)
+  await page.screenshot({ path: file, fullPage })
+  return file
+}
 
-  await page.goto(BASE, { waitUntil: 'networkidle' })
-
-  // 1. Default theme is warm paper light
-  const initialTheme = await page.evaluate(() => document.documentElement.dataset.theme)
-  assert(initialTheme === 'light', 'default theme is warm-paper light')
-
-  // 2. Ribbon logo animation mid-flight and resting (T_ENTER=1.9s, T_HOLD=5.6s)
-  await page.waitForTimeout(1150)
-  await page.screenshot({ path: path.join(OUT, '01-hero-ribbon-entering.png') })
-  await page.waitForTimeout(1050) // ~2.2s total: inside the long resting hold
-  const ribbonState = await page.evaluate(() => {
-    const p = document.querySelector('svg[data-testid="hero-ribbon-logo"] path.ribbon-logo__ribbon')
-    return {
-      animated: p?.dataset.animated === 'true',
-      dash: p?.style.strokeDasharray || '',
-      foldOpacity: document.querySelector('.ribbon-logo__fold')?.style.opacity,
-    }
-  })
-  assert(ribbonState.animated && ribbonState.dash.length > 0 && ribbonState.foldOpacity === '1', 'ribbon logo snake animation reaches resting logo', ribbonState)
-  await page.screenshot({ path: path.join(OUT, '02-hero-zh-light.png') })
-
-  // 3. Constellation chips
-  const chipCount = await page.locator('.stage-chip').count()
-  assert(chipCount === 5, 'constellation renders 5 floating chips')
-  const dlHref = await page.locator('section#top a.btn-ink').getAttribute('href')
-  assert(
-    dlHref === 'https://github.com/maplexrain/unyra/releases/download/v0.9.4/Unyra-0.9.4-Setup.exe',
-    'download CTA points to resolved Windows installer',
+async function waitRibbonRest(page) {
+  await page.waitForSelector('[data-testid="hero-ribbon-logo"]', { timeout: 8000 })
+  await page.waitForFunction(
+    () => {
+      const fold = document.querySelector('.ribbon-logo__fold')
+      return fold && fold.style.opacity === '1'
+    },
+    undefined,
+    { timeout: 7000 },
   )
-
-  // 4. Click-to-learn: first click writes, second click reuses
-  const trySection = page.locator('#try')
-  await trySection.scrollIntoViewIfNeeded()
-  await trySection.locator('[role="tab"]').nth(0).click()
-  await page.waitForTimeout(400)
-  const adenoBtn = trySection.getByRole('button', { name: '腺苷', exact: true })
-  await adenoBtn.click()
-  await page.waitForTimeout(450)
-  assert(await page.locator('[data-testid="learn-status"][data-state="new"]').isVisible(), 'first click creates a new explanation')
-  await adenoBtn.click()
-  await page.waitForTimeout(450)
-  assert(await page.locator('[data-testid="learn-status"][data-state="existing"]').isVisible(), 'second click opens existing note without rewriting')
-  await trySection.locator('[role="tabpanel"]').screenshot({ path: path.join(OUT, '03-try-learn.png') })
-
-  // 5. Select & ask: 了解
-  await trySection.locator('[role="tab"]').nth(1).click()
-  await page.waitForTimeout(450)
-  await trySection.getByRole('button', { name: '机会成本', exact: true }).click()
-  await page.waitForTimeout(200)
-  await trySection.getByRole('button', { name: '了解', exact: true }).click()
-  await page.waitForTimeout(300)
-  assert(await page.locator('[data-testid="ask-explain"]').isVisible(), '"了解" shows tutor inline explanation')
-  await trySection.locator('[role="tabpanel"]').screenshot({ path: path.join(OUT, '04-try-ask.png') })
-
-  // 6. Memory mode
-  await trySection.locator('[role="tab"]').nth(2).click()
-  await page.waitForTimeout(450)
-  const masks = trySection.locator('.mask-token')
-  const maskCount = await masks.count()
-  assert(maskCount >= 4, `memory mode masks keywords (${maskCount} masked)`)
-  await trySection.locator('[role="tabpanel"]').screenshot({ path: path.join(OUT, '05-try-memory.png') })
-  await masks.first().click()
-  assert((await masks.first().getAttribute('data-peek')) === 'true', 'clicking a mask reveals the original word')
-
-  // 7. Open-book quiz: wrong then right
-  await trySection.locator('[role="tab"]').nth(3).click()
-  await page.waitForTimeout(450)
-  await trySection.getByRole('button', { name: '多巴胺', exact: true }).click()
-  await page.waitForTimeout(200)
-  assert(await page.locator('[data-testid="exam-feedback"][data-state="wrong"]').isVisible(), 'wrong source pick shows gentle feedback')
-  await trySection.getByRole('button', { name: '腺苷受体', exact: true }).click()
   await page.waitForTimeout(250)
-  assert(await page.locator('[data-testid="exam-feedback"][data-state="correct"]').isVisible(), 'correct source pick solves the blank')
-  await trySection.locator('[role="tabpanel"]').screenshot({ path: path.join(OUT, '06-try-exam.png') })
+}
 
-  // 8. Compound lab interactive sliders
-  await page.locator('#helpers').scrollIntoViewIfNeeded()
-  await page.waitForTimeout(500)
-  const beforeTotal = await page.locator('[data-testid="lab-total"]').textContent()
-  await page.getByLabel('每月存下').fill('3000')
-  await page.waitForTimeout(250)
-  const afterTotal = await page.locator('[data-testid="lab-total"]').textContent()
-  assert(beforeTotal !== afterTotal, 'compound lab updates result when slider changes')
-  await page.locator('#helpers .paper-surface').screenshot({ path: path.join(OUT, '07-compound-lab.png') })
+async function getTheme(page) {
+  return page.evaluate(() => document.documentElement.dataset.theme || document.documentElement.getAttribute('data-theme'))
+}
 
-  // 9. Palette playground
-  const navyDot = page.getByRole('button', { name: '夜航蓝', exact: true })
-  await navyDot.scrollIntoViewIfNeeded()
-  await navyDot.click()
-  await page.waitForTimeout(700)
-  const previewBg = await page.locator('[data-testid="palette-preview"]').evaluate((el) => getComputedStyle(el).backgroundColor)
-  assert(previewBg === 'rgb(16, 20, 31)', `palette playground applies real navy tokens (${previewBg})`)
-  await page.locator('[data-testid="palette-preview"]').screenshot({ path: path.join(OUT, '08-palette-navy.png') })
+async function scrollIntoView(page, selector) {
+  await page.locator(selector).first().scrollIntoViewIfNeeded()
+  await page.waitForTimeout(450)
+}
 
-  // 10. Gallery view (align cleanly below the fixed header)
-  await page.evaluate(() => {
-    const el = document.querySelector('#gallery')
-    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 76, behavior: 'instant' })
-  })
-  await page.waitForTimeout(700)
-  await page.screenshot({ path: path.join(OUT, '09-gallery.png') })
+const preview = await startPreview()
+const browser = await chromium.launch({ executablePath, headless: true })
 
-  // 11. Download section
-  await page.evaluate(() => {
-    const el = document.querySelector('#download')
-    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 70, behavior: 'instant' })
-  })
-  await page.waitForTimeout(600)
-  await page.screenshot({ path: path.join(OUT, '10-download-zh-light.png') })
+const variants = [
+  { n: 1, path: '/', name: 'v1', defaultTheme: 'light' },
+  { n: 2, path: '/v2', name: 'v2', defaultTheme: 'dark' },
+  { n: 3, path: '/v3', name: 'v3', defaultTheme: 'light' },
+  { n: 4, path: '/v4', name: 'v4', defaultTheme: 'light' },
+  { n: 5, path: '/v5', name: 'v5', defaultTheme: 'dark' },
+]
 
-  // 12. Theme switch to dark (reload to restart ribbon cycle in resting window & verify persistence)
-  await page.getByRole('button', { name: '切换到暗色主题' }).click()
-  await page.waitForTimeout(900)
-  assert((await page.evaluate(() => document.documentElement.dataset.theme)) === 'dark', 'theme switches to dark')
-  await page.goto(BASE, { waitUntil: 'networkidle' })
-  assert((await page.evaluate(() => document.documentElement.dataset.theme)) === 'dark', 'dark theme persists after reload')
-  await page.waitForTimeout(2200)
-  await page.screenshot({ path: path.join(OUT, '11-hero-zh-dark.png') })
+try {
+  for (const v of variants) {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      locale: 'zh-CN',
+    })
+    await context.route('https://api.github.com/**', mockGitHub)
+    await context.addInitScript(() => {
+      try {
+        localStorage.setItem('unyra-site-locale', 'zh')
+      } catch {}
+    })
+    const page = await context.newPage()
+    const errors = []
+    page.on('pageerror', (e) => errors.push(String(e)))
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text())
+    })
 
-  // 13. Language switch to English (reload restarts ribbon so hero shot shows full logo)
-  await page.getByRole('button', { name: 'Switch to English' }).click()
-  await page.waitForTimeout(400)
-  assert((await page.evaluate(() => document.documentElement.lang)) === 'en', 'html lang becomes en')
-  await page.goto(BASE, { waitUntil: 'networkidle' })
-  await page.waitForTimeout(2200)
-  await page.screenshot({ path: path.join(OUT, '12-hero-en-dark.png') })
+    await page.goto(`${BASE}${v.path}`, { waitUntil: 'networkidle' })
+    await page.waitForTimeout(400)
 
-  // 14. English light hero
-  await page.getByRole('button', { name: 'Switch to light theme' }).click()
-  await page.waitForTimeout(800)
-  await page.goto(BASE, { waitUntil: 'networkidle' })
-  await page.waitForTimeout(2200)
-  await page.screenshot({ path: path.join(OUT, '13-hero-en-light.png') })
+    // 1. Ribbon logo animated & resting
+    const ribbonPresent = await page.locator('[data-testid="hero-ribbon-logo"]').isVisible()
+    assert(ribbonPresent, `${v.name}: ribbon logo visible in hero`)
+    await waitRibbonRest(page)
 
-  // 15. Mobile (fresh context -> light + zh)
-  const mContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, locale: 'zh-CN' })
-  await mContext.route('https://api.github.com/**', mockGitHub)
-  const mPage = await mContext.newPage()
-  mPage.on('pageerror', (e) => pageErrors.push(String(e)))
-  await mPage.goto(BASE, { waitUntil: 'networkidle' })
-  await mPage.waitForTimeout(2200)
-  const mGeom = await mPage.evaluate(() => {
-    const btn = document.querySelector('header button.lg\\:hidden')
-    const r = btn?.getBoundingClientRect()
-    return {
-      innerWidth: window.innerWidth,
-      clientWidth: document.documentElement.clientWidth,
-      scrollWidth: document.documentElement.scrollWidth,
-      menuRight: r ? Math.round(r.right) : null,
+    // 2. Default theme & no horizontal overflow on desktop
+    const theme0 = await getTheme(page)
+    assert(theme0 === v.defaultTheme, `${v.name}: default theme is ${v.defaultTheme} (got ${theme0})`)
+    const overflow0 = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    assert(overflow0 <= 2, `${v.name}: no horizontal overflow on desktop (${overflow0}px)`)
+    await snap(page, `${v.name}-01-hero-zh`)
+
+    // 3. Theme toggle works and changes palette, screenshot opposite theme
+    await page.click('[data-testid="picker-bar"] button[aria-label*="theme"]')
+    await page.waitForTimeout(750)
+    const theme1 = await getTheme(page)
+    assert(theme1 !== theme0, `${v.name}: theme toggles ${theme0} -> ${theme1}`)
+    await snap(page, `${v.name}-02-hero-alt-theme`)
+    await page.click('[data-testid="picker-bar"] button[aria-label*="theme"]')
+    await page.waitForTimeout(750)
+
+    // 4. Variant-specific interactive demos
+    if (v.n === 1) {
+      await scrollIntoView(page, '.v1-masthead-box')
+      await page.locator('.v1-masthead-box .v1-term').first().click()
+      await page.waitForTimeout(450)
+      assert(await page.locator('[data-testid="v1-learn-note"] .v1-margin-note').isVisible(), 'v1: learn term reveals margin note')
+      await snap(page, 'v1-03-learn-note')
+
+      await page.locator('#try [role="tab"], section [role="tab"]').filter({ hasText: '翻书' }).first().click().catch(async () => {
+        await page.locator('button.v1-tab').nth(3).click()
+      })
+      await page.waitForTimeout(450)
+      await page.locator('button.v1-term', { hasText: '腺苷受体' }).first().click()
+      await page.waitForTimeout(300)
+      assert(
+        (await page.locator('[data-testid="v1-exam-feedback"]').getAttribute('data-state')) === 'correct',
+        'v1: exam correct answer marks correct',
+      )
     }
-  })
-  assert(mGeom.scrollWidth <= mGeom.innerWidth && mGeom.clientWidth === mGeom.innerWidth, 'mobile layout has no horizontal overflow')
-  assert(mGeom.menuRight !== null && mGeom.menuRight <= mGeom.innerWidth, 'mobile menu button is inside viewport')
-  await mPage.screenshot({ path: path.join(OUT, '14-mobile-hero-zh-light.png') })
 
-  await mPage.evaluate(() => {
-    const el = document.querySelector('#try')
-    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 78, behavior: 'instant' })
-  })
-  await mPage.waitForTimeout(700)
-  await mPage.screenshot({ path: path.join(OUT, '15-mobile-try-zh-light.png') })
-  await mContext.close()
+    if (v.n === 2) {
+      await scrollIntoView(page, '[data-testid="v2-lab"]')
+      await page.locator('[data-testid="v2-lab"] .v2-term').first().click()
+      await page.waitForTimeout(450)
+      assert(await page.locator('[data-testid="v2-learn-card"]').isVisible(), 'v2: learn term opens glowing card')
+      await snap(page, 'v2-03-glass-lab')
 
-  assert(pageErrors.length === 0, `no page errors (${pageErrors.join('; ')})`)
-  assert(consoleErrors.length === 0, `no console errors (${consoleErrors.join('; ')})`)
+      await page.locator('#v2-play [role="tab"]').nth(2).click()
+      await page.waitForTimeout(500)
+      const veil = page.locator('.v2-veil').first()
+      await veil.click()
+      assert((await veil.getAttribute('data-peek')) === 'true', 'v2: frosted mask peek works')
+      assert((await page.locator('[data-testid="v2-lab"]').getAttribute('data-tab')) === 'mask', 'v2: lab glow switches to mask state')
+    }
 
-  console.log(`\n${passed} passed, ${failures.length} failed. Screenshots in ${OUT}`)
-  if (failures.length) process.exitCode = 1
+    if (v.n === 3) {
+      await scrollIntoView(page, '[data-testid="v3-play"]')
+      await page.locator('.v3-tab-btn').nth(3).click()
+      await page.waitForTimeout(450)
+      await page.locator('button.v3-quiz-opt', { hasText: '腺苷受体' }).first().click()
+      await page.waitForTimeout(220)
+      assert(
+        (await page.locator('[data-testid="v3-exam-feedback"]').getAttribute('data-state')) === 'correct',
+        'v3: quiz correct triggers green verdict banner',
+      )
+      assert((await page.locator('.v3-confetti-piece').count()) > 10, 'v3: confetti burst renders')
+      await snap(page, 'v3-03-quiz-confetti')
+    }
+
+    if (v.n === 4) {
+      await scrollIntoView(page, '[data-testid="v4-manuscript"]')
+      await page.locator('[data-testid="v4-manuscript"] .v4-term').first().click()
+      await page.waitForTimeout(650)
+      assert(await page.locator('[data-testid="v4-learn-note"]').isVisible(), 'v4: cinnabar annotation appears')
+      await snap(page, 'v4-03-zhupi')
+
+      await page.locator('.v4-tab-item').nth(3).click()
+      await page.waitForTimeout(800)
+      await page.locator('button.v4-ink-ans', { hasText: '腺苷受体' }).first().click()
+      await page.waitForTimeout(800)
+      assert(
+        (await page.locator('[data-testid="v4-exam-feedback"]').getAttribute('data-state')) === 'correct',
+        'v4: tracing answer draws vermilion circle and marks correct',
+      )
+      await snap(page, 'v4-04-vermilion-circle')
+
+      // Seal in download section stamps down in view
+      await scrollIntoView(page, '#v4-download')
+      await page.waitForTimeout(1500)
+      await snap(page, 'v4-05-download-seal')
+    }
+
+    if (v.n === 5) {
+      // Theater sticky scroll & hotspot popover
+      await scrollIntoView(page, '[data-testid="v5-scene-controls"]')
+      await page.waitForTimeout(800)
+      await page.locator('[data-testid="v5-scene-controls"] button').nth(3).click()
+      await page.waitForTimeout(1400)
+      assert((await page.locator('[data-testid="v5-scene-controls"]').getAttribute('data-index')) === '3', 'v5: theater chip switches scene to exam')
+      await page.locator('.v5-hotspot').first().click()
+      await page.waitForTimeout(450)
+      assert(await page.locator('.v5-pop').isVisible(), 'v5: hotspot popover opens over screenshot')
+      await snap(page, 'v5-03-theater-hotspot')
+
+      await scrollIntoView(page, '[data-testid="v5-lab"]')
+      await page.locator('[data-testid="v5-lab"] .v5-pill-term').first().click()
+      await page.waitForTimeout(400)
+      assert(await page.locator('[data-testid="v5-learn-note"]').isVisible(), 'v5: inline lab learn interaction works')
+    }
+
+    // Mid-page signature sections for visual review
+    const extraShots = {
+      1: [['#v1-features', 'v1-06-features'], ['#v1-scenes figure, #v1-scenes button', 'v1-07-gallery']],
+      2: [['#v2-helpers', 'v2-06-orbs']],
+      3: [['#v3-features', 'v3-06-level-path'], ['#v3-helpers', 'v3-07-turtles']],
+      4: [['#v4-scenes figure', 'v4-06-scene-leaf']],
+      5: [['#v5-helpers', 'v5-06-helpers']],
+    }
+    for (const [sel, file] of extraShots[v.n]) {
+      const loc = page.locator(sel).first()
+      if ((await loc.count()) > 0) {
+        await loc.scrollIntoViewIfNeeded()
+        await page.waitForTimeout(1300)
+        await snap(page, file)
+      }
+    }
+
+    // 5. Picker navigation across concepts
+    const targetN = v.n === 1 ? 4 : 1
+    await page.click(`[data-testid="pick-v${targetN}"]`)
+    await page.waitForTimeout(900)
+    const urlAfter = page.url()
+    const expectedSuffix = targetN === 1 ? '/' : `/v${targetN}`
+    assert(
+      urlAfter.endsWith(expectedSuffix) && (await page.locator(`.v${targetN}-root`).isVisible()),
+      `${v.name}: PickerBar navigates to ${expectedSuffix}`,
+    )
+
+    // Back to original variant, English screenshot
+    await page.goto(`${BASE}${v.path}`, { waitUntil: 'networkidle' })
+    await page.click('[data-testid="picker-bar"] button[aria-label*="language"]')
+    await page.waitForTimeout(600)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await waitRibbonRest(page)
+    assert((await page.evaluate(() => localStorage.getItem('unyra-site-locale'))) === 'en', `${v.name}: locale switches to English`)
+    const overflowEn = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    assert(overflowEn <= 2, `${v.name}: no horizontal overflow in English (${overflowEn}px)`)
+    await snap(page, `${v.name}-04-hero-en`)
+
+    assert(errors.length === 0, `${v.name}: zero console/page errors${errors.length ? ' (' + errors.slice(0, 2).join(' | ') + ')' : ''}`)
+    await context.close()
+  }
+
+  // 6. Mobile 390px checks for all 5 concepts
+  for (const v of variants) {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      deviceScaleFactor: 2,
+    })
+    await context.route('https://api.github.com/**', mockGitHub)
+    await context.addInitScript(() => {
+      try {
+        localStorage.setItem('unyra-site-locale', 'zh')
+      } catch {}
+    })
+    const page = await context.newPage()
+    await page.goto(`${BASE}${v.path}`, { waitUntil: 'networkidle' })
+    await waitRibbonRest(page)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    assert(overflow <= 2, `${v.name}: mobile 390px no horizontal overflow (${overflow}px)`)
+    await snap(page, `${v.name}-05-mobile-zh`)
+    await context.close()
+  }
 } finally {
-  if (browser) await browser.close()
+  await browser.close()
   preview.kill()
+}
+
+console.log(`\nResult: ${passed} passed, ${failures.length} failed.`)
+if (failures.length) {
+  for (const f of failures) console.error(`  - ${f}`)
+  process.exit(1)
 }

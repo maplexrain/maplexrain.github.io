@@ -1,12 +1,32 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
-import { HomePage } from './pages/HomePage'
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { PickerBar } from './showcase/PickerBar'
+import { V1Page } from './variants/v1/V1Page'
+import { V2Page } from './variants/v2/V2Page'
+import { V3Page } from './variants/v3/V3Page'
+import { V4Page } from './variants/v4/V4Page'
+import { V5Page } from './variants/v5/V5Page'
+
+function ShowcaseLayout() {
+  return (
+    <>
+      <Outlet />
+      <PickerBar />
+    </>
+  )
+}
 
 export function App() {
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
-      {/* 项目骨架已接入 React Router：后续功能详情页 /features、下载页 /download、文档站 /docs 可在此注册 */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route element={<ShowcaseLayout />}>
+        <Route path="/" element={<V1Page />} />
+        <Route path="/v1" element={<V1Page />} />
+        <Route path="/v2" element={<V2Page />} />
+        <Route path="/v3" element={<V3Page />} />
+        <Route path="/v4" element={<V4Page />} />
+        <Route path="/v5" element={<V5Page />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace /> } />
     </Routes>
   )
 }

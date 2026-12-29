@@ -7,16 +7,20 @@ interface ThemeContextValue {
   theme: ThemeMode
   setTheme: (next: ThemeMode, origin?: { x: number; y: number }) => void
   toggleTheme: (origin?: { x: number; y: number }) => void
+  /** Switch a variant's preferred mood without persisting (skipped if user manually chose a theme). */
+  setAmbientTheme: (next: ThemeMode) => void
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 const STORAGE_KEY = 'unyra-site-theme'
+const PINNED_KEY = 'unyra-theme-pinned'
 
-/** 默认启明暖纸浅色（与登录页默认主题一致）；用户显式选择后以 localStorage 为准。 */
 function readInitialTheme(): ThemeMode {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
     if (saved === 'light' || saved === 'dark') return saved
+    const pinned = sessionStorage.getItem(PINNED_KEY) === '1'
+    if (!pinned && (window.location.pathname === '/v2' || window.location.pathname === '/v5')) return 'dark'
   } catch {
     // ignore storage errors
   }
@@ -35,22 +39,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement
     root.dataset.theme = next
     root.style.colorScheme = next
-    const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.setAttribute('content', next === 'dark' ? '#17150f' : '#f5f2eb')
   }, [])
 
   useEffect(() => {
     applyDom(theme)
   }, [theme, applyDom])
 
-  const setTheme = useCallback(
+  const runTransition = useCallback(
     (next: ThemeMode, origin?: { x: number; y: number }) => {
-      try {
-        localStorage.setItem(STORAGE_KEY, next)
-      } catch {
-        // ignore storage errors
-      }
-
       const doc = document as Document & {
         startViewTransition?: (cb: () => void) => ViewTransition
       }
@@ -62,16 +58,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      document.body.classList.add('vt-active')
       const vt = doc.startViewTransition(() => {
         setThemeState(next)
         applyDom(next)
       })
-      vt.finished
-        .catch(() => undefined)
-        .finally(() => {
-          document.body.classList.remove('vt-active')
-        })
       vt.ready
         .then(() => {
           const x = origin?.x ?? window.innerWidth / 2
@@ -82,13 +72,39 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
               clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`],
             },
             {
-              duration: 640,
+              duration: 560,
               easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
               pseudoElement: '::view-transition-new(root)',
             },
           )
         })
         .catch(() => undefined)
+    },
+    [applyDom],
+  )
+
+  const setTheme = useCallback(
+    (next: ThemeMode, origin?: { x: number; y: number }) => {
+      try {
+        localStorage.setItem(STORAGE_KEY, next)
+        sessionStorage.setItem(PINNED_KEY, '1')
+      } catch {
+        // ignore storage errors
+      }
+      runTransition(next, origin)
+    },
+    [runTransition],
+  )
+
+  const setAmbientTheme = useCallback(
+    (next: ThemeMode) => {
+      try {
+        if (sessionStorage.getItem(PINNED_KEY) === '1') return
+      } catch {
+        // ignore
+      }
+      setThemeState(next)
+      applyDom(next)
     },
     [applyDom],
   )
@@ -100,7 +116,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     [theme, setTheme],
   )
 
-  const value = useMemo(() => ({ theme, setTheme, toggleTheme }), [theme, setTheme, toggleTheme])
+  const value = useMemo(
+    () => ({ theme, setTheme, toggleTheme, setAmbientTheme }),
+    [theme, setTheme, toggleTheme, setAmbientTheme],
+  )
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
 

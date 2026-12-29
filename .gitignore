@@ -9,4 +9,4 @@ Thumbs.db
 !.vscode/extensions.json
 .vercel
 .netlify
-artifacts/visual-check
+artifacts/
