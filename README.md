@@ -27,7 +27,7 @@ Unyra 归一的正式官网（已定稿为 **经纬 · 巨幅编辑体** 方向�
 ## 内容底线
 
 - 面向普通用户说人话、文字稀疏、线框克制。
-- 只写真实功能，仅提供 Windows 10 / 11 安装包（通过 `useGitHubRepo()` 拉取 `maplexrain/unyra` 最新 Release，失败回退 `v0.9.4`）。
+- 只写真实功能，仅提供 Windows 10 / 11 安装包（构建时由 `scripts/resolve-release.mjs` 通过带 token 的 `gh api` 拉取 `maplexrain/unyra` 最新 Release 写入 `VITE_RELEASE_*`，`useGitHubRepo()` 同步读取，不在访客浏览器里请求 GitHub API，避免匿名限流 403）。
 - 提供 DeepSeek 官方充值与生成 Key 链接，不含赞助/打赏信息。
 
 ## 命令

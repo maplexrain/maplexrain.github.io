@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+  # 每天 UTC 03:23（北京时间 11:23）自动同步一次最新桌面端 Release 下载链接
+  schedule:
+    - cron: '23 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -29,6 +32,11 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Resolve latest desktop release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/resolve-release.mjs
 
       - name: Build site
         run: npm run build
