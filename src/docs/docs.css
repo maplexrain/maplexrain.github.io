@@ -318,6 +318,84 @@ html[data-theme='dark'] {
   border: 1px solid var(--color-fd-border);
   border-radius: 3px;
   box-shadow: 0 26px 52px -34px rgba(23, 21, 18, 0.45);
+  cursor: zoom-in;
+}
+
+#nd-page .docs-body .docs-caption {
+  margin: -0.85rem 0 1.7rem;
+  font-size: 12.5px;
+  line-height: 1.65;
+  text-align: center;
+  color: var(--color-fd-muted-foreground);
+}
+
+.docs-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  background: rgba(12, 11, 10, 0.86);
+  backdrop-filter: blur(8px);
+  cursor: zoom-out;
+}
+
+.docs-lightbox-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: min(1500px, 96vw);
+  max-height: 92vh;
+  margin: 0;
+  cursor: default;
+}
+
+.docs-lightbox-figure img {
+  width: auto;
+  max-width: 100%;
+  max-height: calc(92vh - 42px);
+  object-fit: contain;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 34px 90px rgba(0, 0, 0, 0.55);
+}
+
+.docs-lightbox-figure figcaption {
+  font-family: var(--docs-sans);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+  color: rgba(255, 253, 248, 0.82);
+}
+
+.docs-lightbox-close {
+  position: fixed;
+  top: 18px;
+  right: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fffdf8;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.docs-lightbox-close:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.22);
 }
 
 html[data-theme='dark'] #nd-page .docs-body img {

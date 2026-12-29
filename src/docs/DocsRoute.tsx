@@ -8,6 +8,7 @@ import { DocsLayout } from 'fumadocs-ui/layouts/docs'
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page'
 import defaultMdxComponents from 'fumadocs-ui/mdx'
 import { source } from '../lib/source'
+import { DocsImageZoom } from './DocsImageZoom'
 import { useI18n } from '../i18n'
 import { useTheme } from '../theme/ThemeProvider'
 import { useGitHubRepo } from '../hooks/useGitHubRepo'
@@ -156,7 +157,7 @@ export function DocsRoute() {
           sidebar={{ footer: <DocsSidebarFooter /> }}
         >
           {page && PageBody ? (
-            <DocsPage toc={page.data.toc} breadcrumb={{ enabled: false }} footer={{ enabled: false }}>
+            <DocsPage toc={page.data.toc} breadcrumb={{ enabled: false }} footer={{ enabled: true }}>
               <div className="docs-eyebrow">
                 <span className="docs-eyebrow-dot" />
                 使用教程
@@ -172,6 +173,7 @@ export function DocsRoute() {
           ) : (
             <DocsNotFound />
           )}
+          <DocsImageZoom />
         </DocsLayout>
       </TranslationProvider>
     </RootProvider>

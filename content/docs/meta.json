@@ -1,3 +1,4 @@
 {
-  "title": "使用教程"
+  "title": "使用教程",
+  "pages": ["index", "topology", "teaching-doc", "selection", "agents", "workspace"]
 }
