@@ -1,47 +1,31 @@
-import { useEffect, useState } from 'react'
-import { GridBackdrop } from '../components/GridBackdrop'
-import { ScrollRail } from '../components/ScrollRail'
+import { Ambience } from '../components/Ambience'
 import { Navbar } from '../components/Navbar'
 import { Hero } from '../components/Hero'
-import { WhySection } from '../components/WhySection'
-import { Showcase } from '../components/Showcase'
-import { LocalFirst } from '../components/LocalFirst'
+import { HowItWorks } from '../components/HowItWorks'
+import { TrySection } from '../components/TrySection'
+import { RolesSection } from '../components/RolesSection'
+import { OwnIt } from '../components/OwnIt'
 import { Gallery } from '../components/Gallery'
 import { DownloadCta } from '../components/DownloadCta'
 import { Footer } from '../components/Footer'
-import { CommandPalette } from '../components/CommandPalette'
 
 export function HomePage() {
-  const [paletteOpen, setPaletteOpen] = useState(false)
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        setPaletteOpen((v) => !v)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
   return (
-    <div id="top" className="relative min-h-screen">
-      <GridBackdrop />
-      <ScrollRail />
-      <Navbar onOpenPalette={() => setPaletteOpen(true)} />
+    <div className="relative min-h-screen overflow-x-clip">
+      <Ambience />
+      <Navbar />
 
-      <main className="relative z-10 mx-auto w-full max-w-[1240px] border-x border-line">
+      <main className="relative z-10">
         <Hero />
-        <WhySection />
-        <Showcase />
-        <LocalFirst />
+        <HowItWorks />
+        <TrySection />
+        <RolesSection />
+        <OwnIt />
         <Gallery />
         <DownloadCta />
       </main>
 
       <Footer />
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   )
 }

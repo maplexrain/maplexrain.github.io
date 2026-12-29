@@ -1,133 +1,124 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { SectionHeader } from './ui/SectionHeader'
-import { EASE } from './ui/motion'
+import { EASE, Rise } from './ui/motion'
+import { PalettePlayground } from './PalettePlayground'
 
-const SPANS = [
-  'lg:col-span-7',
-  'lg:col-span-5',
-  'lg:col-span-5',
-  'lg:col-span-7',
-  'lg:col-span-4',
-  'lg:col-span-4',
-  'lg:col-span-4',
-  'lg:col-span-12',
-]
-
-/** 04 · 真实界面：应用实拍画廊 + 全屏检视 */
 export function Gallery() {
   const { t } = useI18n()
-  const g = t.gallery
-  const [open, setOpen] = useState<number | null>(null)
+  const d = t.gallery
+  const [index, setIndex] = useState<number | null>(null)
 
   useEffect(() => {
-    if (open === null) return
+    if (index === null) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(null)
-      if (e.key === 'ArrowRight') setOpen((i) => (i === null ? null : (i + 1) % g.items.length))
-      if (e.key === 'ArrowLeft') setOpen((i) => (i === null ? null : (i - 1 + g.items.length) % g.items.length))
+      if (e.key === 'Escape') setIndex(null)
+      if (e.key === 'ArrowRight') setIndex((i) => (i === null ? null : (i + 1) % d.items.length))
+      if (e.key === 'ArrowLeft') setIndex((i) => (i === null ? null : (i - 1 + d.items.length) % d.items.length))
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, g.items.length])
+  }, [index, d.items.length])
 
-  const active = open === null ? null : g.items[open]
+  const current = index !== null ? d.items[index] : null
 
   return (
-    <section id="gallery" className="border-b border-line">
-      <div className="px-5 py-16 sm:px-8 lg:px-12 lg:py-24">
-        <SectionHeader
-          index={g.index}
-          kicker={g.kicker}
-          lines={[
-            g.titleA,
-            <span key="accent" className="text-accent">
-              {g.titleAccent}
-            </span>,
-          ]}
-          subtitle={g.subtitle}
-        />
-      </div>
+    <section id="gallery" className="relative py-20 sm:py-28">
+      <div className="mx-auto max-w-[1120px] px-6">
+        <SectionHeader title={d.title} subtitle={d.subtitle} />
 
-      <div className="grid grid-cols-1 gap-px border-t border-line bg-line lg:grid-cols-12">
-        {g.items.map((item, i) => (
-          <motion.button
-            key={item.src}
-            type="button"
-            onClick={() => setOpen(i)}
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-6% 0px' }}
-            transition={{ duration: 0.7, delay: (i % 2) * 0.08, ease: EASE }}
-            className={`group bg-bg p-4 text-left sm:p-6 ${SPANS[i % SPANS.length]}`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="mono-label transition-colors group-hover:text-accent">
-                FIG.{String(i + 1).padStart(2, '0')}
-              </span>
-              <span className="mono-label">{item.tag}</span>
-            </div>
-            <div className="mt-3 overflow-hidden border border-line">
-              <img
-                src={item.src}
-                alt={item.title}
-                loading="lazy"
-                className={`w-full transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.015] ${
-                  i === g.items.length - 1 ? 'max-h-[420px] object-cover object-top' : ''
-                }`}
-              />
-            </div>
-            <p className="mt-3 text-[13px] font-medium text-ink">{item.title}</p>
-            <p className="mt-1.5 text-[12px] leading-relaxed text-muted">{item.desc}</p>
-          </motion.button>
-        ))}
+        <div className="mt-14 grid gap-10 sm:grid-cols-2 sm:gap-x-10 sm:gap-y-14">
+          {d.items.map((item, i) => (
+            <Rise key={item.src} delay={(i % 2) * 0.08}>
+              <button
+                type="button"
+                onClick={() => setIndex(i)}
+                className="group block w-full cursor-pointer text-left"
+              >
+                <div className="overflow-hidden rounded-[26px] bg-panel shadow-[0_28px_56px_-36px_rgba(46,42,37,0.38)]">
+                  <img
+                    src={item.src}
+                    alt={item.title}
+                    loading="lazy"
+                    className="aspect-[16/10] w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                  />
+                </div>
+                <h3 className="mt-5 text-[19px] font-semibold text-ink-strong transition-colors group-hover:text-accent">
+                  {item.title}
+                </h3>
+                <p className="mt-1.5 text-[14.5px] text-muted">{item.desc}</p>
+              </button>
+            </Rise>
+          ))}
+        </div>
+
+        <PalettePlayground />
       </div>
 
       <AnimatePresence>
-        {active && open !== null && (
+        {current && index !== null && (
           <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            onMouseDown={(e) => {
-              if (e.target === e.currentTarget) setOpen(null)
-            }}
+            transition={{ duration: 0.25 }}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md sm:p-12"
+            onClick={() => setIndex(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={current.title}
           >
-            <div className="absolute inset-0 bg-bg/90 backdrop-blur-[2px]" />
-            <motion.figure
-              key={active.src}
-              initial={{ opacity: 0, y: 12, scale: 0.985 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8 }}
-              transition={{ duration: 0.3, ease: EASE }}
-              className="relative z-10 w-full max-w-5xl border border-line-strong bg-bg"
+            <button
+              type="button"
+              onClick={() => setIndex(null)}
+              aria-label={d.close}
+              className="absolute top-5 right-5 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/12 text-white transition-colors hover:bg-white/25"
             >
-              <div className="flex items-center justify-between border-b border-line px-4 py-3">
-                <span className="mono-label text-accent">
-                  FIG.{String(open + 1).padStart(2, '0')} / {String(g.items.length).padStart(2, '0')}
-                </span>
-                <div className="flex items-center gap-3">
-                  <span className="mono-label hidden sm:inline">← → · ESC</span>
-                  <button
-                    type="button"
-                    onClick={() => setOpen(null)}
-                    aria-label={t.nav.close}
-                    className="text-faint transition-colors hover:text-ink"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-              </div>
-              <img src={active.src} alt={active.title} className="max-h-[70vh] w-full object-contain bg-bg" />
-              <figcaption className="border-t border-line px-4 py-3">
-                <p className="text-[13px] font-medium text-ink">{active.title}</p>
-                <p className="mt-1 text-[12px] leading-relaxed text-muted">{active.desc}</p>
-              </figcaption>
-            </motion.figure>
+              <X size={20} />
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                setIndex((index - 1 + d.items.length) % d.items.length)
+              }}
+              aria-label={d.prev}
+              className="absolute left-3 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/12 text-white transition-colors hover:bg-white/25 sm:left-6"
+            >
+              <ChevronLeft size={22} />
+            </button>
+
+            <motion.div
+              key={current.src}
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              transition={{ duration: 0.3, ease: EASE }}
+              className="max-h-full max-w-5xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <img
+                src={current.src}
+                alt={current.title}
+                className="max-h-[80vh] w-auto max-w-full rounded-2xl object-contain shadow-2xl"
+              />
+              <p className="mt-4 text-center text-sm text-white/85">{current.title}</p>
+            </motion.div>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                setIndex((index + 1) % d.items.length)
+              }}
+              aria-label={d.next}
+              className="absolute right-3 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/12 text-white transition-colors hover:bg-white/25 sm:right-6"
+            >
+              <ChevronRight size={22} />
+            </button>
           </motion.div>
         )}
       </AnimatePresence>

@@ -12,7 +12,7 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 const STORAGE_KEY = 'unyra-site-theme'
 
-/** 默认夜航（暗色精密）；用户显式选择后以 localStorage 为准。 */
+/** 默认启明暖纸浅色（与登录页默认主题一致）；用户显式选择后以 localStorage 为准。 */
 function readInitialTheme(): ThemeMode {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
@@ -20,8 +20,7 @@ function readInitialTheme(): ThemeMode {
   } catch {
     // ignore storage errors
   }
-  const attr = typeof document !== 'undefined' ? document.documentElement.dataset.theme : undefined
-  return attr === 'light' ? 'light' : 'dark'
+  return 'light'
 }
 
 interface ViewTransition {
@@ -37,7 +36,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.dataset.theme = next
     root.style.colorScheme = next
     const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.setAttribute('content', next === 'dark' ? '#08090b' : '#ffffff')
+    if (meta) meta.setAttribute('content', next === 'dark' ? '#17150f' : '#f5f2eb')
   }, [])
 
   useEffect(() => {

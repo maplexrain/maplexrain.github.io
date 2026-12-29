@@ -1,36 +1,32 @@
 import type { ReactNode } from 'react'
-import { Fade, MaskLine, Scramble } from './motion'
+import { Rise } from './motion'
 
-interface SectionHeaderProps {
-  index: string
-  kicker: string
-  lines: ReactNode[]
-  subtitle: string
-}
-
-/** 统一的章节头：编号 + 标签 + 遮罩标题 + 右侧说明 */
-export function SectionHeader({ index, kicker, lines, subtitle }: SectionHeaderProps) {
+/** 极简章节头：一句大标题 + 最多两句大白话副标题，无编号、无框线、无技术标签 */
+export function SectionHeader({
+  title,
+  subtitle,
+  align = 'center',
+  children,
+}: {
+  title: ReactNode
+  subtitle?: string
+  align?: 'center' | 'left'
+  children?: ReactNode
+}) {
+  const centered = align === 'center'
   return (
-    <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
-      <div className="lg:col-span-7">
-        <div className="flex items-center gap-3">
-          <span className="mono-label text-accent">{index}</span>
-          <span className="h-px w-10 bg-line-strong" />
-          <Scramble text={kicker} className="mono-label" />
-        </div>
-        <h2 className="mt-6 font-display text-[32px] leading-[1.1] font-medium tracking-[-0.035em] sm:text-[42px] lg:text-[52px]">
-          {lines.map((line, i) => (
-            <MaskLine key={i} delay={i * 0.09}>
-              {line}
-            </MaskLine>
-          ))}
+    <div className={centered ? 'mx-auto max-w-2xl text-center' : 'max-w-2xl text-left'}>
+      <Rise>
+        <h2 className="text-[32px] leading-[1.2] font-semibold tracking-[-0.02em] text-balance text-ink-strong sm:text-[42px]">
+          {title}
         </h2>
-      </div>
-      <div className="lg:col-span-5 lg:pb-2">
-        <Fade delay={0.15}>
-          <p className="text-[15px] leading-[1.75] text-muted">{subtitle}</p>
-        </Fade>
-      </div>
+      </Rise>
+      {subtitle && (
+        <Rise delay={0.08}>
+          <p className="mt-4 text-[17px] leading-[1.75] text-muted">{subtitle}</p>
+        </Rise>
+      )}
+      {children}
     </div>
   )
 }

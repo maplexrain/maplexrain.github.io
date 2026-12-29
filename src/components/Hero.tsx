@@ -1,103 +1,65 @@
-import { ArrowUpRight, Download } from 'lucide-react'
+import { ArrowDown, Download, Network, ShieldCheck, Target } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { useGitHubRepo } from '../hooks/useGitHubRepo'
-import { Fade, Magnetic, MaskLine } from './ui/motion'
-import { HeroTopology } from './HeroTopology'
+import { RibbonLogo } from './brand/RibbonLogo'
+import { Constellation } from './brand/Constellation'
 
 export function Hero() {
   const { t } = useI18n()
-  const repo = useGitHubRepo()
+  const { downloadUrl } = useGitHubRepo()
+  const valueIcons = [<Target key="t" size={15} />, <Network key="n" size={15} />, <ShieldCheck key="s" size={15} />]
 
   return (
-    <section className="relative border-b border-line">
-      <div className="spot px-5 pt-10 pb-12 sm:px-8 lg:px-12 lg:pt-14 lg:pb-16">
-        <div className="grid gap-12 lg:grid-cols-12 lg:gap-10">
-          <div className="lg:col-span-7">
-            <div className="flex flex-wrap items-center gap-2">
-              <a
-                href={repo.releaseUrl}
-                title={t.hero.liveRelease}
-                className="mono-label inline-flex items-center gap-2 border border-line px-2.5 py-1 text-ink transition-colors hover:border-accent"
-              >
-                <span className="h-1.5 w-1.5 bg-accent" />
-                <span>{repo.tag}</span>
-                {repo.stars != null && <span className="text-faint">★ {repo.stars}</span>}
-              </a>
-              <span className="mono-label border border-line px-2.5 py-1">{t.hero.versionMeta}</span>
-            </div>
-
-            <p className="mono-label mt-8 text-accent">{t.hero.eyebrow}</p>
-
-            <h1 className="mt-4 font-display text-[40px] leading-[1.05] font-medium tracking-[-0.04em] sm:text-[58px] lg:text-[72px]">
-              <MaskLine>{t.hero.titleA}</MaskLine>
-              <MaskLine delay={0.09}>
-                {t.hero.titleB}
-                <span className="text-accent">{t.hero.titleAccent}</span>
-              </MaskLine>
-            </h1>
-
-            <Fade delay={0.18}>
-              <p className="mt-7 max-w-[54ch] text-[15px] leading-[1.8] text-muted sm:text-base">
-                {t.hero.subtitle}
-              </p>
-            </Fade>
-
-            <Fade delay={0.26} className="mt-9 flex flex-wrap items-center gap-3">
-              <Magnetic>
-                <a
-                  href={repo.downloadUrl}
-                  className="inline-flex h-11 items-center gap-2.5 bg-accent px-5 text-sm font-medium text-accent-ink transition-transform duration-150 active:scale-[0.985]"
-                >
-                  <Download size={15} />
-                  {t.hero.primaryCta}
-                </a>
-              </Magnetic>
-              <a
-                href="https://github.com/maplexrain/unyra"
-                target="_blank"
-                rel="noreferrer"
-                className="group inline-flex h-11 items-center gap-2 border border-line-strong px-5 text-sm text-ink transition-colors hover:border-ink"
-              >
-                {t.hero.secondaryCta}
-                <ArrowUpRight
-                  size={14}
-                  className="text-faint transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                />
-              </a>
-            </Fade>
-
-            <dl className="mt-12 grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-4">
-              {t.hero.facts.map((fact) => (
-                <div key={fact.value} className="bg-bg p-4">
-                  <dt className="font-display text-lg font-medium tracking-[-0.02em] text-ink">{fact.value}</dt>
-                  <dd className="mt-1.5 text-[12px] leading-relaxed text-faint">{fact.label}</dd>
-                </div>
-              ))}
-            </dl>
+    <section id="top" className="relative overflow-hidden pt-28 pb-16 sm:pt-36 lg:pt-28 lg:pb-24">
+      <div className="mx-auto grid max-w-[1180px] items-center gap-8 px-6 lg:grid-cols-[1.03fr_1fr]">
+        <div className="text-center lg:text-left">
+          <div className="flex justify-center lg:justify-start">
+            <RibbonLogo />
           </div>
 
-          <div className="lg:col-span-5">
-            <HeroTopology />
+          <div className="mt-5 flex items-center justify-center gap-2.5 lg:justify-start">
+            <span className="text-xl font-extrabold tracking-tight text-ink-strong sm:text-[22px]">Unyra</span>
+            <span className="text-[10px] text-accent">◆</span>
+            <span className="text-[11px] font-semibold tracking-[0.18em] text-faint uppercase">{t.hero.brandSub}</span>
           </div>
+
+          <h1 className="mt-5 text-[40px] leading-[1.16] font-bold tracking-[-0.025em] text-ink-strong sm:text-[52px] lg:text-[54px]">
+            <span className="block">{t.hero.titleA}</span>
+            <span className="mt-1.5 block text-accent-deep">{t.hero.titleB}</span>
+          </h1>
+
+          <p className="mx-auto mt-6 max-w-md text-[16.5px] leading-[1.85] text-muted sm:text-[17.5px] lg:mx-0">
+            {t.hero.sub}
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+            <a href={downloadUrl} className="btn-ink">
+              <Download size={18} />
+              <span>{t.hero.downloadBtn}</span>
+            </a>
+            <a href="#how" className="btn-soft">
+              <span>{t.hero.howBtn}</span>
+              <ArrowDown size={16} />
+            </a>
+          </div>
+          <p className="mt-4 text-xs text-faint">{t.hero.osNote}</p>
+
+          <ul className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 lg:justify-start">
+            {t.hero.values.map((label, i) => (
+              <li key={label} className="inline-flex items-center gap-2 text-[13px] font-medium text-muted">
+                <span className="text-accent">{valueIcons[i]}</span>
+                {label}
+              </li>
+            ))}
+          </ul>
         </div>
-      </div>
 
-      {/* 能力索引：14 条真实能力，按编号平铺 */}
-      <div className="border-t border-line">
-        <div className="grid grid-cols-1 gap-px bg-line sm:grid-cols-2 lg:grid-cols-7">
-          {t.hero.marquee.map((item, i) => (
-            <div
-              key={item}
-              className="group flex items-start gap-2.5 bg-bg px-4 py-3 transition-colors hover:bg-panel"
-            >
-              <span className="mono-label shrink-0 transition-colors group-hover:text-accent">
-                {String(i + 1).padStart(2, '0')}
-              </span>
-              <span className="text-[12px] leading-snug text-muted transition-colors group-hover:text-ink">
-                {item}
-              </span>
-            </div>
-          ))}
+        <div className="mt-4 lg:mt-0">
+          <Constellation labels={t.hero.chips} />
+          <p className="mt-3 flex items-center justify-center gap-2 text-xs text-faint lg:pl-16">
+            <span aria-hidden="true">⌖</span>
+            {t.hero.stageHint}
+          </p>
         </div>
       </div>
     </section>

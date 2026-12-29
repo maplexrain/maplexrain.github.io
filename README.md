@@ -1,97 +1,61 @@
-# 归一 Unyra 官方网站 (`unyra-site`)
+# Unyra 归一 · 官方网站
 
-归一 Unyra 的官方网站工程。当前已完成**项目骨架与 Home 页**，视觉方向为「暗色精密质感」（近黑底、发丝线网格、精确排版、单一朱红强调）。页面文案与交互演示全部依据 Unyra 开源仓库 `v0.9.4` 的真实功能构建，不虚构功能。
+归一 Unyra 的官方网站仓库（当前为「启明」登录页视觉语言版）。面向普通用户讲清楚「归一能帮你把想弄懂的事学明白」，默认浅色暖纸风，支持暗色切换与中英双语。
 
 ## 技术栈
 
-- **框架**：React 19 + TypeScript 5.8 + Vite 6
-- **样式**：Tailwind CSS v4（`@tailwindcss/vite`，语义 token 通过 `@theme inline` 暴露）
-- **动画**：`motion`（`motion/react`：弹簧物理、`AnimatePresence`、`useScroll`/`useTransform`、`useSpring`）+ View Transitions API 主题圆形扩散切换
-- **图标**：`lucide-react`
-- **路由**：`react-router-dom` v7（已接入，预留后续 `/features`、`/download`、`/docs` 页面扩展）
+- **React 19 + TypeScript + Vite 6**
+- **Tailwind CSS v4**（`@theme inline` 绑定 CSS 变量实现双主题）
+- **Motion**（`motion/react` 进场上浮与切换过渡）
+- **lucide-react** 图标、**React Router v7** 路由
 
-## 快速开始
+## 设计与内容要点
+
+- **首屏「启明」丝带 Logo 动画**：完整移植 Unyra 登录页 `LoginLogoAnimation` 的蛇形丝带生长算法——一条朱红丝带从左下游入写出 UNY 连笔，长停驻展示立体折带细节，再向上飞出循环；左上导航同步官方丝带标。
+- **登录页同款交互星图**：目标 / 概念 / 讲义 / 练习 / 课堂 5 个漂浮胶囊，Canvas 实时绘制平滑曲线、流动光点、鼠标彗星连线与点击涟漪。
+- **少线框、少文字、说人话**：全站不用矩形描边卡片与分格线框，用纸面柔投影和大留白组织层次；不出现代码、UUID、接口、端口或底层术语，面向大众介绍拆路线、点词就学、选中就问、遮词自测、开卷/闭卷考试（手写拍照批改）、动画课堂、互动小实验与本地文件保存。
+- **可直接上手的白话小演示**：
+  - 点词就学（首次生成笔记，再点直接打开不重写，传达「学过不重复写」）
+  - 选中就问（了解 / 注解 / 标记 三操作）
+  - 遮词自测（比例滑块 + 换一批 + 悬停/点按偷看，遮块不改变文字宽度）
+  - 翻书考自己（点原文作答、温和纠错与提示，说明闭卷全屏计时与手写拍照批改）
+  - 设计龟互动小实验示意（每月投入与年数滑块驱动本金 vs 复利曲线）
+  - 14 套真实配色试色台（色值取自客户端调色板，点击实时换讲义配色）
+- **画廊**：4 张真实客户端截图（讲义、知识地图画布、会动会讲的课堂、考试与手写答卷），点击打开灯箱大图（支持 Esc 与左右方向键）。
+- **双主题与双语**：默认启明暖纸浅色，暗色为暖墨夜航，切换带 View Transition 圆形扩散并持久化到 `localStorage('unyra-site-theme')`；中英 i18n 自动识别浏览器语言并持久化。
+- **下载链接**：通过 `useGitHubRepo` 拉取 GitHub `maplexrain/unyra` 最新 Release 安装包与 star（带 sessionStorage 缓存），失败自动回退到 `v0.9.4` Windows 安装包直链；附 DeepSeek 官方充值与生成 Key 链接。
+
+## 命令
 
 ```bash
 npm install
-npm run dev          # 本地开发服务器
-npm run typecheck    # tsc -b 类型检查
-npm run build        # 生产构建（tsc -b + vite build，输出到 dist/）
-npm run preview      # 预览生产构建
-npm run visual:check # 无头 Edge 非 GUI 冒烟测试与多主题/多语言/移动端截图自检
+npm run dev            # 本地开发服务器
+npm run typecheck      # TypeScript 类型检查
+npm run build          # tsc -b + vite build 生产构建
+npm run preview        # 预览生产构建
+npm run visual:check   # 无头 Edge 自检（20 项断言）并输出截图到 artifacts/visual-check
 ```
-
-`npm run visual:check` 说明：脚本通过 `playwright-core` 以 `headless: true` 启动**隔离临时配置的 Edge 无头进程**（不打开任何桌面窗口、不接管鼠标键盘、不使用用户浏览器配置），自行拉起本地 `vite preview` 服务，执行 16 项交互断言（默认暗色、⌘K 命令面板、learn 新建/复用、三角色 work 完成、1 了解行内释义、开卷错配与填对、浏览器 handoff、出站 403、亮色切换、英文切换、移动端无横向溢出、无 page/console error），并截图到 `artifacts/visual-check/`（已加入 `.gitignore`）。默认查找系统 Edge/Chrome，可用环境变量 `EDGE_PATH` 指定可执行文件路径。
 
 ## 目录结构
 
-```text
-unyra-site/
-├── index.html                    # 防闪烁主题/语言初始化脚本（默认暗色）、SEO meta、字体
-├── vite.config.ts                # Tailwind v4 + React 插件、@ 别名、vendor 分包
-├── vercel.json                   # SPA 路由回退（Vercel）
-├── scripts/visual-check.mjs      # 无头非 GUI 自检与截图
-├── public/
-│   ├── _redirects                # SPA 路由回退（Netlify / Cloudflare Pages）
-│   ├── robots.txt
-│   └── media/                    # 品牌 Logo 与客户端实拍截图
-└── src/
-    ├── i18n/
-    │   ├── zh.ts                 # 中文词典（作为 SiteDict 类型源头）
-    │   ├── en.ts                 # 英文词典（类型强制与中文结构完全一致）
-    │   └── index.tsx             # I18nProvider、useI18n、localStorage 持久化
-    ├── theme/ThemeProvider.tsx   # 默认暗色 + View Transition 圆形扩散切换
-    ├── data/palettes.ts          # 14 套配色精确色值（取自应用 theme.css）
-    ├── hooks/useGitHubRepo.ts    # 拉取 GitHub 最新 Release 与 Star 数（带缓存与回落）
-    ├── components/
-    │   ├── ui/
-    │   │   ├── motion.tsx        # MaskLine / Fade / Hairline / Magnetic / Scramble 与统一 EASE
-    │   │   ├── SectionHeader.tsx # 章节编号 + 标题 + 副标题
-    │   │   └── topology.ts       # 拓扑折线连接与文本宽度估算（确定性布局）
-    │   ├── demos/
-    │   │   ├── LearnDemo.tsx     # 点击即学惰性生长 + 写前查重 + 4 种跳转语法
-    │   │   ├── TeamDemo.tsx      # 三角色 Role×Work 群聊编排 + Relay + 后台执行
-    │   │   ├── DocDemo.tsx       # 记忆模式遮挡 / 1·2·3 选中正文 / 定义域实验室
-    │   │   ├── ExamDemo.tsx      # 可玩开卷「点空→点原文」 + 闭卷说明与手写答卷
-    │   │   └── MessageDemo.tsx   # 浏览器 handoff、chat.send 卡片、视频与右键删消息
-    │   ├── GridBackdrop.tsx      # 指针点亮发丝线网格 + 光晕
-    │   ├── ScrollRail.tsx        # 右侧章节刻度（≥2xl 显示）
-    │   ├── CommandPalette.tsx    # ⌘K / Ctrl+K 跳转与操作面板
-    │   ├── Navbar.tsx / Hero.tsx / HeroTopology.tsx / WhySection.tsx
-    │   ├── Showcase.tsx / LocalFirst.tsx / Gallery.tsx / DownloadCta.tsx / Footer.tsx
-    ├── pages/HomePage.tsx        # Home 页组装
-    ├── App.tsx                   # 路由表（后续新页面在 Routes 中注册）
-    └── main.tsx
 ```
-
-## 设计系统
-
-- **暗色（默认）**：近黑底 `#08090b`、面板 `#0b0d11`、墨白文字 `#f2f4f7`、发丝线 `rgba(255,255,255,.075)`、单一强调色朱红 `#ff5c39`。
-- **亮色**：白底墨字，同一套结构与发丝线网格，仅翻转明度层级。
-- **排版**：`Inter Tight`（大标题）+ `Inter`（正文）+ `JetBrains Mono`（编号、标签、路径等精密标注）；不使用圆角卡牌，改用「`gap-px bg-line` + 子格 `bg-bg`」的发丝线网格分栏。
-- **Token 类名**：`bg-bg`、`bg-panel`、`bg-raised`、`text-ink`、`text-muted`、`text-faint`、`border-line` / `border-line-strong`、`bg-accent` / `text-accent-ink`、`text-ok` / `text-warn`。新增 UI 请使用这些语义类，以便双主题自动适配。
-- **动效语言**：遮罩逐行揭示（`MaskLine`）、发丝线画出（`Hairline`）、磁吸按钮（`Magnetic`）、ASCII 标签解码（`Scramble`）、统一缓动 `EASE = [0.16, 1, 0.3, 1]`；Hero 拓扑与 learn 演示使用弹簧重排；主题切换为 View Transition 圆形扩散（不支持或开启「减少动态效果」时自动回落）。
-
-## 国际化与主题规则
-
-- 所有可见文案集中在 `src/i18n/zh.ts` 与 `src/i18n/en.ts`。`en.ts` 声明为 `SiteDict`（即 `typeof zh`），**漏翻或键名不一致会直接报 TypeScript 错误**。
-- 语言默认跟随浏览器语言（命中 `zh*` 用中文，否则英文），切换后写入 `localStorage('unyra-site-locale')`，并同步 `<html lang>`、`document.title` 与 meta description。
-- 主题**默认暗色**，手动切换后写入 `localStorage('unyra-site-theme')`；此后用户明确选择优先。
-
-## 下载链接与版本号
-
-`src/hooks/useGitHubRepo.ts` 请求 `https://api.github.com/repos/maplexrain/unyra/releases/latest` 与仓库信息：
-
-- 自动识别 `-Setup.exe`（排除 `.blockmap`）作为 Windows 直链；
-- 请求失败或离线时回落到 `v0.9.4` 的固定下载直链 `Unyra-0.9.4-Setup.exe`；
-- 结果缓存于 `sessionStorage` 30 分钟，避免频繁触发 GitHub API 匿名限流。
-
-## 真实截图替换指南
-
-`public/media/` 中的图片来自 `E:\unyra\docs\assets\` 的真实应用截图。后续补拍后**按相同文件名覆盖 `public/media/` 下文件即可**，文案配置位于 `src/i18n/zh.ts` 与 `en.ts` 的 `gallery.items`。
-
-## 部署说明
-
-- 构建产物为纯静态文件（`dist/`），可部署到 Vercel、Netlify、Cloudflare Pages、GitHub Pages。
-- 使用 `BrowserRouter`：部署到 Vercel / Netlify / Cloudflare Pages 时已内置回退配置；若部署到子路径（如 GitHub Pages 的 `https://<user>.github.io/<repo>/`），请在 `vite.config.ts` 设置 `base: '/<repo>/'`，并同步给 `BrowserRouter` 传入 `basename={import.meta.env.BASE_URL}`，以及调整 `/media/...` 公共路径引用。
-- 页面使用了 Google Fonts（`Inter Tight` / `Inter` / `JetBrains Mono`），离线或字体域名不可达时会自动回落到本机黑体等字体栈，不影响阅读与排版结构。
+src/
+  components/
+    brand/            # 丝带标、丝带游入动画、交互星图、靶心标
+    demos/            # 点词就学、选中就问、遮词自测、开卷自测、复利小实验
+    ui/               # Rise 上浮动效、SectionHeader
+    Ambience.tsx      # 全站柔光斑 + 圆点纸纹 + 纸颗粒背景
+    Navbar.tsx        # 顶栏（语言、主题、下载、移动菜单）
+    Hero.tsx          # 首屏
+    HowItWorks.tsx    # 三步开始
+    TrySection.tsx    # 亲手试试
+    RolesSection.tsx  # 三位帮手
+    OwnIt.tsx         # 本地与安心
+    PalettePlayground.tsx / Gallery.tsx / DownloadCta.tsx / Footer.tsx
+  data/palettes.ts    # 客户端 14 套真实配色 token
+  hooks/useGitHubRepo.ts
+  i18n/               # zh.ts / en.ts / index.tsx
+  theme/              # ThemeProvider（含 View Transition 切换）
+  pages/HomePage.tsx
+scripts/visual-check.mjs
+```

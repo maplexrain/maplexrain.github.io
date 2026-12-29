@@ -1,28 +1,41 @@
-import { ArrowUp } from 'lucide-react'
+import { LogoMark } from './brand/LogoMark'
 import { useI18n } from '../i18n'
 
 export function Footer() {
   const { t } = useI18n()
+  const year = new Date().getFullYear()
 
   return (
-    <footer className="relative z-10 mx-auto w-full max-w-[1240px] border-x border-line">
-      <div className="flex flex-col gap-4 px-5 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <img src="/media/logo.png" alt="" className="h-4 w-4" />
-            <span className="mono-label text-ink">{t.footer.line}</span>
-          </div>
-          <p className="mt-2 text-[12px] text-muted">{t.footer.motto}</p>
-          <p className="mt-1 text-[11px] text-faint">{t.footer.builtNote}</p>
+    <footer className="relative z-10 py-12">
+      <div className="mx-auto flex max-w-[1120px] flex-col items-center justify-between gap-5 px-6 sm:flex-row">
+        <div className="flex items-center gap-3 text-accent">
+          <LogoMark size={20} />
+          <span className="text-sm font-bold text-ink-strong">Unyra 归一</span>
+          <span className="hidden text-xs text-faint md:inline">· {t.footer.tagline}</span>
         </div>
 
-        <a
-          href="#top"
-          className="mono-label inline-flex items-center gap-2 self-start border border-line px-3 py-2 transition-colors hover:border-line-strong hover:text-ink sm:self-auto"
-        >
-          <ArrowUp size={12} />
-          {t.footer.backTop}
-        </a>
+        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted">
+          <a
+            href="https://github.com/maplexrain/unyra"
+            target="_blank"
+            rel="noreferrer"
+            className="transition-colors hover:text-accent"
+          >
+            {t.footer.github}
+          </a>
+          <a
+            href="https://space.bilibili.com/234503788"
+            target="_blank"
+            rel="noreferrer"
+            className="transition-colors hover:text-accent"
+          >
+            {t.footer.bilibili}
+          </a>
+          <span>{t.footer.qqGroup}</span>
+          <span>
+            © {year} Unyra · {t.footer.license}
+          </span>
+        </div>
       </div>
     </footer>
   )

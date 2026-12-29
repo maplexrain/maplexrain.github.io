@@ -1,33 +1,27 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#08090b" />
-    <link rel="icon" type="image/png" href="/media/logo.png" />
+    <meta name="theme-color" content="#f5f2eb" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta
       name="description"
-      content="归一 Unyra — 本地优先的 AI 探索式学习桌面应用。把一个想弄懂的问题变成目标，用大纲拆成知识节点，让一支智能体团队持续写讲义、出练习、做课堂。数据留在你自己的电脑里。"
+      content="归一 Unyra 是一款免费开源的 AI 探索式学习软件。说出一个想弄懂的问题，它帮你拆学习路线、写讲义、出练习、做会动的课件。所有资料都存在你自己的电脑里。"
     />
-    <meta property="og:title" content="归一 Unyra — 本地优先的 AI 探索式学习" />
+    <meta property="og:title" content="归一 Unyra — 从一个问题开始，学到真正懂" />
     <meta
       property="og:description"
-      content="从一个问题出发，把知识连成网。本地优先、开源 MIT、可点击生长的知识节点、角色与工作双层智能体团队、讲义、课堂、超级实验室与考试闭环。"
+      content="AI 帮你拆路线、写讲义、出练习、做会动的课件，学过的东西都留在你自己的电脑里。免费开源，Windows 可用。"
     />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="/media/teaching-doc.png" />
-    <title>归一 Unyra — 本地优先的 AI 探索式学习</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
+    <title>归一 Unyra — 从一个问题开始，学到真正懂</title>
     <script>
       ;(function () {
         try {
           var t = localStorage.getItem('unyra-site-theme')
-          var dark = t ? t === 'dark' : true
+          var dark = t === 'dark'
           document.documentElement.dataset.theme = dark ? 'dark' : 'light'
           document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
           var l = localStorage.getItem('unyra-site-locale')
