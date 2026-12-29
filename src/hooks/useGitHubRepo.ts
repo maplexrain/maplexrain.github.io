@@ -50,11 +50,7 @@ function fetchRepoInfo(): Promise<RepoInfo> {
   if (inflight) return inflight
   inflight = (async () => {
     try {
-      const [relRes, repoRes] = await Promise.all([
-        fetch(RELEASE_API, { headers: { Accept: 'application/vnd.github+json' } }),
-        fetch(REPO_API, { headers: { Accept: 'application/vnd.github+json' } }).catch(() => null),
-      ])
-
+      const relRes = await fetch(RELEASE_API, { headers: { Accept: 'application/vnd.github+json' } })
       if (!relRes.ok) return fallbackInfo
       const rel = (await relRes.json()) as {
         tag_name?: string
@@ -67,12 +63,6 @@ function fetchRepoInfo(): Promise<RepoInfo> {
         (a) => a.name.endsWith('-Setup.exe') && !a.name.endsWith('.blockmap'),
       )
 
-      let stars: number | null = null
-      if (repoRes && repoRes.ok) {
-        const repo = (await repoRes.json()) as { stargazers_count?: number }
-        if (typeof repo.stargazers_count === 'number') stars = repo.stargazers_count
-      }
-
       const info: RepoInfo = {
         version,
         tag,
@@ -80,7 +70,7 @@ function fetchRepoInfo(): Promise<RepoInfo> {
           setupAsset?.browser_download_url ||
           `https://github.com/maplexrain/unyra/releases/download/${tag}/Unyra-${version}-Setup.exe`,
         releaseUrl: rel.html_url || 'https://github.com/maplexrain/unyra/releases/latest',
-        stars,
+        stars: null,
         isLive: true,
       }
       writeCache(info)
