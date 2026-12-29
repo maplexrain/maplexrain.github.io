@@ -55,7 +55,7 @@ const zhV1: VariantText = {
   play: {
     title: '不用下载，先在这儿试一下',
     sub: '下面用的是和桌面端一样的文档组件，演示内容换成了高等数学。点词、划选、遮词、作答，跟装在电脑里一样。',
-    hintLearn: '点讲义里带 ＋ 的红色名词，右侧会生成它的讲解文档：',
+    hintLearn: '点带 ＋ 的名词生成讲解：生成后变为 ✓ 点线，再点已生成名词立即切换。',
     hintAsk: '划选（或点一下）正文里带浅底色的词句，其余文字不会被选中：',
     tabs: { learn: '点词就学', ask: '选中就问', mask: '遮词自测', exam: '翻书考自己' },
   },
@@ -123,7 +123,7 @@ const enV1: VariantText = {
   play: {
     title: 'Try it right here, before you install',
     sub: 'Built with the same document components as the desktop app, using calculus examples. Click, select, mask and answer just like in Unyra.',
-    hintLearn: 'Click a red ＋ term in the note to generate its explanation on the right:',
+    hintLearn: 'Click a ＋ term to generate its lesson; once marked ✓ it opens instantly.',
     hintAsk: 'Drag to select (or click) the marked phrases — other text cannot be selected:',
     tabs: { learn: 'Tap to learn', ask: 'Select & ask', mask: 'Hide & recall', exam: 'Open-book quiz' },
   },

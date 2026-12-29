@@ -176,6 +176,9 @@ const zhData = {
     mid2: '，把 u 跟着 x 一起变的倍数补回来。理解这两部分如何配合，也就抓住了',
     sel3: '链式法则的乘法结构',
     outro: '，以后遇到再复杂的嵌套函数都能一层层拆开算。',
+    h3Title: '为什么顺序不能颠倒？',
+    extraParagraph: '如果只对最外层的 sin 求导就停下，等于假设内层的 u 根本没有随 x 改变——这相当于把 u 当成了固定常数。但在这里 u = 2x，x 每往前走 1 小格，u 其实悄悄往前走了 2 小格；y 的变化自然要跟着放大 2 倍。',
+    extraParagraph2: '以后遇到 y = (x² + 1)³、y = e^(3x) 这类多层嵌套的式子，都可以用同样的办法处理：先圈出最里层设成 u，写出两层的导数，再把它们乘在一起。',
     selectables: [
       {
         id: 'sel1',
@@ -224,6 +227,8 @@ const zhData = {
     ],
     coverageLabel: '覆盖范围',
     shuffleLabel: '刷新随机分布',
+    extraParagraph: '记忆的小窍门是「先回忆，再核对」：看到纸色块时先在心里默念这个词，再让鼠标移上去确认。能想出来的词会记得越来越牢，想不起来的正好暴露薄弱点，比从头到尾反复重读效率高得多。',
+    tipTitle: '为什么遮住反而记得更牢？',
     memOnHint: '记忆模式已开启 · 悬停遮块显示原文',
     memOffHint: '记忆模式已关闭（点击左侧大脑图标开启）',
   },
@@ -248,6 +253,8 @@ const zhData = {
     wrong: '这句不在求导链条上，再读读原文，找找决定「u 随 x 变化快慢」的那一项。',
     retry: '重新作答',
     kindLabel: '开卷考试',
+    examHintTitle: '答题提示',
+    examHint: '这类题不需要背公式：先用铅笔（或在心里）把中间变量 u 标出来，顺着原文找哪一句负责描述「u 本身怎么随 x 变」。',
   },
 }
 
@@ -287,6 +294,9 @@ const enData: typeof zhData = {
     mid2: ', to account for how fast u itself moves with x. Seeing how these two parts cooperate is the heart of ',
     sel3: 'the multiplicative structure of the chain rule',
     outro: ' — once it clicks, even deep nesting unravels layer by layer.',
+    h3Title: 'Why does the order matter?',
+    extraParagraph: 'If you stop after differentiating the outer sin, you are implicitly assuming u never changes with x — treating it as a constant. But u = 2x: every step x takes forward, u quietly moves two steps. The change in y scales up accordingly.',
+    extraParagraph2: 'The same routine handles y = (x² + 1)³ or y = e^(3x): circle the innermost expression and call it u, write down both derivatives, and multiply them together.',
     selectables: [
       {
         id: 'sel1',
@@ -335,6 +345,8 @@ const enData: typeof zhData = {
     ],
     coverageLabel: 'Coverage',
     shuffleLabel: 'Reshuffle',
+    extraParagraph: 'The trick is "recall first, check second": say the hidden phrase in your head before hovering to reveal it. Phrases you retrieve stick around much longer than ones you simply reread.',
+    tipTitle: 'Why hiding words helps memory',
     memOnHint: 'Memory mode on · hover a mask to reveal',
     memOffHint: 'Memory mode off (click the brain icon on the left to turn on)',
   },
@@ -359,6 +371,8 @@ const enData: typeof zhData = {
     wrong: 'That phrase is not part of the differentiation chain. Read on for what controls how fast u changes with x.',
     retry: 'Try again',
     kindLabel: 'Open-book exam',
+    examHintTitle: 'Hint',
+    examHint: 'You do not need to memorize formulas here: pick out the intermediate variable u, then look for the sentence describing how fast u itself changes with x.',
   },
 }
 

@@ -285,6 +285,28 @@ try {
   await page.getByRole('button', { name: 'Switch to light theme' }).click()
   await page.waitForTimeout(450)
 
+  // 6.5 四个 tab 的模拟窗口高度完全一致、切换时底边不动
+  const tabRects = []
+  for (const name of [/点词就学/, /选中就问/, /遮词自测/, /翻书考自己/]) {
+    await page.getByRole('tab', { name }).click()
+    await page.waitForTimeout(320)
+    const rect = await page.$eval('[data-testid="v1-demo-stage"]', (el) => {
+      const r = el.getBoundingClientRect()
+      return { height: r.height, absBottom: r.bottom + window.scrollY, absTop: r.top + window.scrollY }
+    })
+    tabRects.push(rect)
+  }
+  assert(
+    tabRects.every((r) => Math.abs(r.height - tabRects[0].height) < 1 && Math.abs(r.absBottom - tabRects[0].absBottom) < 1),
+    `4 个模拟窗口高度统一且底边零跳动（实测高度 ${tabRects.map((r) => r.height).join(' / ')}）`,
+  )
+  await page.getByRole('tab', { name: /选中就问/ }).click()
+  await page.waitForTimeout(280)
+  await snapStage(page, '14-ask-unified-height.png')
+  await page.getByRole('tab', { name: /翻书考自己/ }).click()
+  await page.waitForTimeout(280)
+  await snapStage(page, '15-exam-unified-height.png')
+
   // 7. 英文模式验证
   await page.getByRole('button', { name: 'EN', exact: true }).click()
   await page.waitForTimeout(350)

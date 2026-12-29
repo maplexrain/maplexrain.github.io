@@ -299,7 +299,7 @@ export default function AppDocView({
   children,
   docScale = 1,
   className = '',
-  panelHeight = 'h-[440px] sm:h-[500px]',
+  panelHeight = '',
   bodyTestId,
   extraHeaderSlot,
 }: AppDocViewProps) {
@@ -307,7 +307,7 @@ export default function AppDocView({
   const scaleStyle = { '--doc-scale': String(docScale) } as CSSProperties
 
   return (
-    <div className={`unyra-app print-flat relative flex min-h-0 flex-1 flex-col bg-card ${className}`}>
+    <div className={`unyra-app print-flat relative flex min-h-0 flex-1 flex-col bg-card sm:h-full ${className}`}>
       {/* 文档标签条：对应桌面端 DocBar 行（当前标签 + 文档类型） */}
       <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-line bg-paper px-2.5 select-none">
         <div className="flex min-w-0 items-center gap-2">

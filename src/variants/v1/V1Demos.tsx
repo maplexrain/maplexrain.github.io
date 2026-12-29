@@ -83,13 +83,16 @@ function LearnSpread() {
   }))
 
   return (
-    <div className="grid grid-cols-1 border-t border-line/60 lg:grid-cols-2 lg:divide-x lg:divide-line/70 unyra-app" data-testid="learn-split-workspace">
+    <div
+      className="unyra-app flex flex-col sm:h-full"
+      data-testid="learn-split-workspace"
+    >
+      <div className="grid flex-1 grid-cols-1 divide-y divide-line/70 lg:min-h-0 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)] lg:divide-x lg:divide-y-0">
       {/* 左栏：当前讲义文档（与 NodeNote / DocBody 同结构） */}
       <AppDocView
         title={d.learn.title}
         tags={d.learn.tags}
         docScale={0.97}
-        panelHeight="h-[500px] sm:h-[560px]"
         afterBody={
           <LearnConceptIndex
             entries={conceptEntries}
@@ -130,7 +133,7 @@ function LearnSpread() {
         data-testid="v1-learn-doc-panel"
         data-state={loading ? 'loading' : active ? 'ready' : 'empty'}
         data-active-term={active ?? ''}
-        className="flex min-w-0 flex-1 flex-col"
+        className="flex min-w-0 flex-1 flex-col sm:min-h-0"
       >
         {loadingDoc && (
           <AppDocView
@@ -139,7 +142,6 @@ function LearnSpread() {
             pending
             kindLabel={locale === 'zh' ? '生成中' : 'Writing'}
             docScale={0.97}
-            panelHeight="h-[500px] sm:h-[560px]"
           />
         )}
         {!loadingDoc && doc && (
@@ -148,7 +150,6 @@ function LearnSpread() {
             title={doc.term}
             tags={doc.tags}
             docScale={0.97}
-            panelHeight="h-[500px] sm:h-[560px]"
             updatedLabel={locale === 'zh' ? '刚刚生成' : 'Created just now'}
             kindLabel={locale === 'zh' ? '已生成的讲解' : 'Generated lesson'}
           >
@@ -176,10 +177,10 @@ function LearnSpread() {
             onGenerate={() => handleSelect('w1')}
             emptyDescription={d.learn.leftHint}
             docScale={0.97}
-            panelHeight="h-[500px] sm:h-[560px]"
             kindLabel={locale === 'zh' ? '子节点预览' : 'Child node preview'}
           />
         )}
+      </div>
       </div>
     </div>
   )
@@ -525,13 +526,12 @@ function AskSpread() {
   const sel = (id: string) => renderSelectable(id)
 
   return (
-    <div className="unyra-app">
-      <div ref={surfaceRef} className="ask-select-surface relative" data-testid="v1-ask-surface">
+    <div className="unyra-app flex flex-col sm:h-full">
+      <div ref={surfaceRef} className="ask-select-surface relative flex min-h-0 flex-1 flex-col" data-testid="v1-ask-surface">
         <AppDocView
           title={d.ask.title}
           tags={d.ask.tags}
           docScale={1.05}
-          panelHeight="h-[340px] sm:h-[370px]"
           afterBody={
             marks.length > 0 ? (
               <div
@@ -610,6 +610,9 @@ function AskSpread() {
                 : 'Key takeaway: derivative of a composite function = outer derivative × inner derivative. Missing either factor drops a layer of change.'}
             </p>
           </blockquote>
+          <h3>{d.ask.h3Title}</h3>
+          <p>{d.ask.extraParagraph}</p>
+          <p>{d.ask.extraParagraph2}</p>
         </AppDocView>
       </div>
 
@@ -760,7 +763,7 @@ function MaskSpread() {
   )
 
   return (
-    <div className="unyra-app">
+    <div className="unyra-app flex flex-col sm:h-full">
       <AppDocView
         title={d.mask.title}
         tags={d.mask.tags}
@@ -769,7 +772,6 @@ function MaskSpread() {
         memoryTip={memoryTipCard}
         kindLabel={locale === 'zh' ? (memOn ? '记忆模式 · 开启' : '记忆模式 · 关闭') : (memOn ? 'Memory mode on' : 'Memory mode off')}
         docScale={1.05}
-        panelHeight="h-[320px] sm:h-[360px]"
         bodyTestId="v1-mask-passage"
       >
         <p>
@@ -792,6 +794,8 @@ function MaskSpread() {
         <p style={{ marginTop: '1.2em', fontSize: '12px', color: 'var(--u-ink-faint)' }}>
           {memOn ? d.mask.memOnHint : d.mask.memOffHint}
         </p>
+        <h3>{d.mask.tipTitle}</h3>
+        <p>{d.mask.extraParagraph}</p>
       </AppDocView>
     </div>
   )
@@ -829,13 +833,12 @@ function ExamSpread() {
   const blankAnswer = state === 'correct' ? d.quiz.segments.find((s) => s.id === 'answer')?.text : null
 
   return (
-    <div className="unyra-app">
+    <div className="unyra-app flex flex-col sm:h-full">
       <AppDocView
         title={d.quiz.title}
         tags={d.quiz.tags}
         kindLabel={d.quiz.kindLabel}
         docScale={1.02}
-        panelHeight="h-[390px] sm:h-[420px]"
       >
         <p>
           {d.quiz.questionBefore}
@@ -915,6 +918,8 @@ function ExamSpread() {
             {locale === 'zh' ? '你刚才点选了：' : 'You selected: '}「{pickedText}」
           </p>
         )}
+        <h3>{d.quiz.examHintTitle}</h3>
+        <p>{d.quiz.examHint}</p>
       </AppDocView>
     </div>
   )
@@ -976,7 +981,7 @@ export function V1Demos() {
       </div>
 
       <div
-        className="mt-3 overflow-hidden border"
+        className="mt-3 overflow-hidden border sm:h-[600px]"
         style={{ borderColor: 'var(--v-rule)' }}
         role="tabpanel"
         data-testid="v1-demo-stage"
@@ -984,6 +989,7 @@ export function V1Demos() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={`${tab}-${locale}`}
+            className="sm:h-full"
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
@@ -996,13 +1002,6 @@ export function V1Demos() {
           </motion.div>
         </AnimatePresence>
       </div>
-      {tab === 'learn' && (
-        <p className="mt-3 text-xs" style={{ color: 'var(--v-faint)' }}>
-          {locale === 'zh'
-            ? '小提示：带红色虚线与 ＋ 的名词还没生成讲解，点一下试试；生成后变成带 ✓ 的点线样式，再点就会立刻切换。'
-            : 'Tip: dashed red ＋ terms have no lesson yet. Once generated they turn into dotted ✓ links that open instantly.'}
-        </p>
-      )}
     </div>
   )
 }
