@@ -1,7 +1,7 @@
 import { useI18n } from '../i18n'
 
 export interface VariantText {
-  nav: { features: string; play: string; helpers: string; real: string; download: string }
+  nav: { features: string; play: string; helpers: string; real: string; docs?: string; download: string }
   hero: {
     kicker: string
     titleA: string
@@ -33,7 +33,7 @@ export interface VariantText {
 }
 
 const zhV1: VariantText = {
-  nav: { features: '它能做什么', play: '亲手试', helpers: '三位帮手', real: '界面', download: '下载' },
+  nav: { features: '它能做什么', play: '亲手试', helpers: '三位帮手', real: '界面', docs: '使用教程', download: '下载' },
   hero: {
     kicker: 'UNYRA 归一 · 探索式学习',
     titleA: '不是看过，',
@@ -104,7 +104,7 @@ const zhV1: VariantText = {
 }
 
 const enV1: VariantText = {
-  nav: { features: 'Why Unyra', play: 'Try it', helpers: 'Helpers', real: 'Inside', download: 'Download' },
+  nav: { features: 'Why Unyra', play: 'Try it', helpers: 'Helpers', real: 'Inside', docs: 'Guide', download: 'Download' },
   hero: {
     kicker: 'UNYRA · EXPLORATORY LEARNING',
     titleA: 'Beyond reading.',

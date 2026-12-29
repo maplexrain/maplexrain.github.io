@@ -38,6 +38,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const applyDom = useCallback((next: ThemeMode) => {
     const root = document.documentElement
     root.dataset.theme = next
+    root.classList.toggle('dark', next === 'dark')
     root.style.colorScheme = next
   }, [])
 

@@ -1,4 +1,5 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowDownRight, ArrowUpRight, Download, Moon, Sun, X } from 'lucide-react'
 import './v1.css'
@@ -43,11 +44,23 @@ export function V1Page() {
 
   useVariantTheme('light', rootRef, locale === 'zh' ? '归一 Unyra — 不是看过，是真的懂了' : 'Unyra — Beyond reading. Until it clicks.')
 
+  // 从教学文档等处带锚点回到首页时，等页面渲染完成后滚到对应区块
+  useEffect(() => {
+    const hash = window.location.hash
+    if (!hash || hash === '#') return
+    const id = decodeURIComponent(hash.slice(1))
+    const timer = window.setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 80)
+    return () => window.clearTimeout(timer)
+  }, [])
+
   const navItems = [
     { href: '#v1-features', label: t.nav.features },
     { href: '#v1-play', label: t.nav.play },
     { href: '#v1-helpers', label: t.nav.helpers },
     { href: '#v1-scenes', label: t.nav.real },
+    { href: '/docs', label: t.nav.docs ?? '使用教程' },
   ]
 
   const layoutClasses = [
@@ -72,11 +85,17 @@ export function V1Page() {
           </a>
 
           <nav className="hidden items-center gap-8 lg:flex" aria-label="Primary">
-            {navItems.map((l) => (
-              <a key={l.href} href={l.href} className="v1-nav-link">
-                {l.label}
-              </a>
-            ))}
+            {navItems.map((l) =>
+              l.href.startsWith('/') ? (
+                <Link key={l.href} to={l.href} className="v1-nav-link">
+                  {l.label}
+                </Link>
+              ) : (
+                <a key={l.href} href={l.href} className="v1-nav-link">
+                  {l.label}
+                </a>
+              ),
+            )}
           </nav>
 
           <div className="flex items-center gap-2">

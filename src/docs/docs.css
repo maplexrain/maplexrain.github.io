@@ -1,0 +1,426 @@
+/* Fumadocs 教学文档页皮肤：沿用官网「经纬」暖白纸 + 朱红 + 墨黑 */
+
+:root {
+  --docs-serif: 'Fraunces', 'Songti SC', 'STSong', 'Noto Serif SC', 'SimSun', Georgia, serif;
+  --docs-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+
+  /* 覆盖 Fumadocs 默认中性色 tokens */
+  --color-fd-background: #f6f3ec;
+  --color-fd-foreground: #171512;
+  --color-fd-muted: #efeae0;
+  --color-fd-muted-foreground: #6a6459;
+  --color-fd-popover: #fffdf8;
+  --color-fd-popover-foreground: #171512;
+  --color-fd-card: #fffdf8;
+  --color-fd-card-foreground: #171512;
+  --color-fd-border: rgba(23, 21, 18, 0.13);
+  --color-fd-primary: #c43b27;
+  --color-fd-primary-foreground: #fffdf8;
+  --color-fd-secondary: #eee9dd;
+  --color-fd-secondary-foreground: #171512;
+  --color-fd-accent: rgba(23, 21, 18, 0.055);
+  --color-fd-accent-foreground: #171512;
+  --color-fd-ring: rgba(196, 59, 39, 0.45);
+  --color-fd-overlay: rgba(23, 21, 18, 0.25);
+  --color-fd-info: #c08a2d;
+  --color-fd-warning: #c08a2d;
+  --color-fd-error: #b83b2c;
+  --color-fd-success: #3d7a4e;
+}
+
+html[data-theme='dark'] {
+  --color-fd-background: #141312;
+  --color-fd-foreground: #efece4;
+  --color-fd-muted: #1d1b19;
+  --color-fd-muted-foreground: #a29a8d;
+  --color-fd-popover: #1d1b19;
+  --color-fd-popover-foreground: #efece4;
+  --color-fd-card: #1d1b19;
+  --color-fd-card-foreground: #efece4;
+  --color-fd-border: rgba(239, 236, 228, 0.12);
+  --color-fd-primary: #ff6047;
+  --color-fd-primary-foreground: #141312;
+  --color-fd-secondary: #24211e;
+  --color-fd-secondary-foreground: #efece4;
+  --color-fd-accent: rgba(255, 96, 71, 0.1);
+  --color-fd-accent-foreground: #efece4;
+  --color-fd-ring: rgba(255, 96, 71, 0.5);
+  --color-fd-overlay: rgba(0, 0, 0, 0.5);
+  --color-fd-info: #d9a343;
+  --color-fd-warning: #d9a343;
+  --color-fd-error: #e06a5a;
+  --color-fd-success: #7cc48d;
+}
+
+/* neutral.css 对 .dark #nd-sidebar 的局部覆盖优先级更高，这里同步换成暖墨色 */
+.dark #nd-sidebar {
+  --color-fd-muted: #1d1b19;
+  --color-fd-secondary: #24211e;
+  --color-fd-muted-foreground: #a29a8d;
+}
+
+#nd-docs-layout {
+  background: var(--color-fd-background);
+  color: var(--color-fd-foreground);
+  font-family: var(--docs-sans);
+  --radius-lg: 4px;
+  --radius-md: 3px;
+  --radius-xl: 6px;
+}
+
+/* ---------- 侧栏 ---------- */
+
+#nd-sidebar {
+  background: var(--color-fd-background);
+  border-color: var(--color-fd-border);
+}
+
+#nd-sidebar [data-active='true'] {
+  background: color-mix(in srgb, var(--color-fd-primary) 9%, transparent);
+  color: var(--color-fd-primary);
+  font-weight: 600;
+}
+
+.docs-brand-en {
+  font-family: var(--docs-serif);
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  color: var(--color-fd-foreground);
+}
+
+.docs-brand-zh {
+  font-family: var(--docs-serif);
+  font-size: 15px;
+  line-height: 1;
+  color: var(--color-fd-primary);
+}
+
+.docs-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: auto;
+}
+
+.docs-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-fd-muted-foreground);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.docs-icon-btn:hover {
+  color: var(--color-fd-foreground);
+}
+
+.docs-lang-btn {
+  width: auto;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.docs-sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.docs-download-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 2px;
+  background: var(--color-fd-foreground);
+  color: var(--color-fd-background);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.docs-download-btn:hover {
+  background: var(--color-fd-primary);
+  color: #fffdf8;
+}
+
+.docs-home-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  font-size: 12px;
+  color: var(--color-fd-muted-foreground);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.docs-home-link:hover {
+  color: var(--color-fd-primary);
+}
+
+/* ---------- 正文页 ---------- */
+
+#nd-page {
+  max-width: 860px;
+  padding-top: 3.25rem;
+  padding-bottom: 5rem;
+}
+
+#nd-page .docs-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-fd-primary);
+}
+
+#nd-page .docs-eyebrow-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: var(--color-fd-primary);
+}
+
+#nd-page .docs-title {
+  margin: 0;
+  font-family: var(--docs-serif);
+  font-size: clamp(2.1rem, 4.4vw, 3rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--color-fd-foreground);
+}
+
+#nd-page .docs-desc {
+  max-width: 36em;
+  margin: -0.35rem 0 0;
+  font-size: 1.05rem;
+  line-height: 1.8;
+  color: var(--color-fd-muted-foreground);
+}
+
+#nd-page .docs-body {
+  margin-top: 1.35rem;
+  padding-top: 1.9rem;
+  border-top: 1px solid var(--color-fd-border);
+  font-size: 15.5px;
+  line-height: 1.85;
+  color: var(--color-fd-foreground);
+}
+
+#nd-page .docs-body h2 {
+  margin-top: 2.7em;
+  margin-bottom: 0.8em;
+  font-family: var(--docs-serif);
+  font-size: 1.55rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--color-fd-foreground);
+}
+
+#nd-page .docs-body h3 {
+  margin-top: 1.6em;
+  margin-bottom: 0.45em;
+  font-family: var(--docs-serif);
+  font-size: 1.12rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-fd-foreground);
+}
+
+#nd-page .docs-body p {
+  line-height: 1.85;
+}
+
+#nd-page .docs-body strong {
+  font-weight: 600;
+  color: var(--color-fd-foreground);
+}
+
+#nd-page .docs-body a {
+  color: var(--color-fd-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, var(--color-fd-primary) 40%, transparent);
+  transition: text-decoration-color 0.2s ease;
+}
+
+#nd-page .docs-body a:hover {
+  text-decoration-color: var(--color-fd-primary);
+}
+
+/* 标题由 Fumadocs Heading 包了一层锚点链接，保持标题本身的墨色与无下划线 */
+#nd-page .docs-body :is(h1, h2, h3, h4, h5, h6) > a,
+#nd-page .docs-body :is(h1, h2, h3, h4, h5, h6) > a:hover {
+  color: inherit;
+  text-decoration: none;
+}
+
+#nd-page .docs-body :not(pre) > code {
+  padding: 0.14em 0.42em;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 3px;
+  background: var(--color-fd-secondary);
+  font-size: 0.86em;
+  font-weight: 500;
+  color: var(--color-fd-foreground);
+}
+
+#nd-page .docs-body :not(pre) > code::before,
+#nd-page .docs-body :not(pre) > code::after {
+  content: none;
+}
+
+#nd-page .docs-body ul,
+#nd-page .docs-body ol {
+  padding-inline-start: 1.35em;
+}
+
+#nd-page .docs-body li {
+  margin-block: 0.45em;
+  line-height: 1.8;
+}
+
+#nd-page .docs-body li::marker {
+  color: var(--color-fd-primary);
+}
+
+#nd-page .docs-body blockquote {
+  border-inline-start: 2px solid var(--color-fd-primary);
+  padding-inline-start: 1em;
+  font-style: normal;
+  color: var(--color-fd-muted-foreground);
+}
+
+#nd-page .docs-body img {
+  border: 1px solid var(--color-fd-border);
+  border-radius: 3px;
+  box-shadow: 0 26px 52px -34px rgba(23, 21, 18, 0.45);
+}
+
+html[data-theme='dark'] #nd-page .docs-body img {
+  box-shadow: 0 26px 52px -30px rgba(0, 0, 0, 0.7);
+}
+
+#nd-page .docs-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95em;
+}
+
+#nd-page .docs-body thead th {
+  border-bottom: 1px solid var(--color-fd-foreground);
+  color: var(--color-fd-foreground);
+  font-weight: 600;
+  text-align: start;
+}
+
+#nd-page .docs-body :is(th, td) {
+  padding: 0.6em 0.8em;
+  border-bottom: 1px solid var(--color-fd-border);
+}
+
+#nd-page .docs-body tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Callout：暖纸卡片 + 细边，取消圆角堆叠 */
+#nd-page .docs-body > div.my-4.rounded-xl {
+  border-radius: 4px;
+  background: var(--color-fd-card);
+  font-size: 14.5px;
+}
+
+/* Steps：序号改用朱红印点 */
+#nd-page .fd-step::before {
+  background: var(--color-fd-primary);
+  color: var(--color-fd-primary-foreground);
+  font-family: var(--docs-serif);
+  font-weight: 600;
+}
+
+#nd-page .fd-steps {
+  border-color: var(--color-fd-border);
+}
+
+/* 目录 */
+#nd-toc {
+  font-family: var(--docs-sans);
+}
+
+#nd-toc a {
+  font-size: 12.5px;
+}
+
+/* 文档不存在 */
+#nd-page .docs-missing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin-top: 0.5rem;
+}
+
+#nd-page .docs-missing-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 11px 20px;
+  border-radius: 2px;
+  background: var(--color-fd-foreground);
+  color: var(--color-fd-background);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+#nd-page .docs-missing-btn:hover {
+  background: var(--color-fd-primary);
+  color: #fffdf8;
+}
+
+#nd-page .docs-missing-link {
+  font-size: 14px;
+  color: var(--color-fd-muted-foreground);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+#nd-page .docs-missing-link:hover {
+  color: var(--color-fd-primary);
+}
+
+@media (max-width: 767px) {
+  #nd-page {
+    padding-top: 1.75rem;
+    padding-bottom: 3.5rem;
+  }
+
+  #nd-page .docs-body {
+    font-size: 15px;
+  }
+}

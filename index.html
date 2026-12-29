@@ -23,6 +23,7 @@
           var t = localStorage.getItem('unyra-site-theme')
           var dark = t === 'dark'
           document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+          document.documentElement.classList.toggle('dark', dark)
           document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
           var l = localStorage.getItem('unyra-site-locale')
           var zh = l ? l === 'zh' : (navigator.language || '').toLowerCase().indexOf('zh') === 0

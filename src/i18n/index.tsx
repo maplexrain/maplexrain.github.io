@@ -49,9 +49,12 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en'
     const dict = locale === 'zh' ? zh : en
-    document.title = dict.meta.title
-    const meta = document.querySelector('meta[name="description"]')
-    if (meta) meta.setAttribute('content', dict.meta.description)
+    // 教学文档页有自己的标题与描述，交给对应路由维护
+    if (!window.location.pathname.startsWith('/docs')) {
+      document.title = dict.meta.title
+      const meta = document.querySelector('meta[name="description"]')
+      if (meta) meta.setAttribute('content', dict.meta.description)
+    }
   }, [locale])
 
   const value = useMemo<I18nContextValue>(
