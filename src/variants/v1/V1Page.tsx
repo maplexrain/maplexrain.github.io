@@ -59,7 +59,7 @@ export function V1Page() {
   const ratioClasses = ['aspect-[16/11]', 'aspect-[4/3.6]', 'aspect-[4/3.1]', 'aspect-[16/11]']
 
   return (
-    <div ref={rootRef} className="v1-root pb-24">
+    <div ref={rootRef} className="v1-root">
       {/* Editorial masthead */}
       <header className="mx-auto max-w-[1280px] px-6 lg:px-10">
         <div className="v1-topline flex items-center justify-between py-6">
@@ -178,10 +178,13 @@ export function V1Page() {
         </div>
       </section>
 
-      {/* Interactive spread */}
-      <section id="v1-play" className="py-8 sm:py-14">
+      {/* Interactive spread — 桌面端原应用文档组件 */}
+      <section id="v1-play" className="py-10 sm:py-16">
         <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
-          <h2 className="v1-serif mb-10 text-[34px] font-medium lg:text-[44px]">{t.play.title}</h2>
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-t border-[var(--v-rule)] pt-12">
+            <h2 className="v1-serif text-[34px] font-medium lg:text-[44px]">{t.play.title}</h2>
+            <p className="max-w-lg text-sm leading-relaxed text-[var(--v-muted)]">{t.play.sub}</p>
+          </div>
           <V1Demos />
         </div>
       </section>

@@ -1,8 +1,9 @@
 /**
- * Non-GUI headless verification of the 5 homepage concepts (V1–V5).
- * Launches an isolated headless Edge process, serves vite preview, exercises
- * interactions on every concept (zh/en, dark/light, desktop/mobile), and saves
- * screenshots to artifacts/variants/ for manual visual review.
+ * Non-GUI headless verification for the finalized V1 "经纬" homepage.
+ * Uses an isolated headless Edge process against `vite preview`, exercises the
+ * real-component playground (learn generate 500ms -> instant switch, selection
+ * menu 100% clone, memory mask, open-book exam), and saves screenshots to
+ * artifacts/v1-final/ for visual review.
  */
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
@@ -10,8 +11,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
-const OUT = path.join(ROOT, 'artifacts', 'variants')
-fs.rmSync(OUT, { recursive: true, force: true })
+const OUT = path.join(ROOT, 'artifacts', 'v1-final')
 fs.mkdirSync(OUT, { recursive: true })
 
 const EDGE_CANDIDATES = [
@@ -26,7 +26,7 @@ if (!executablePath) {
   process.exit(1)
 }
 
-const PORT = 4173
+const PORT = 4185
 const BASE = `http://127.0.0.1:${PORT}`
 
 async function mockGitHub(route) {
@@ -60,18 +60,14 @@ function startPreview() {
   })
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('Preview server timed out')), 20000)
-    proc.stdout.on('data', (buf) => {
+    const onData = (buf) => {
       if (String(buf).includes(String(PORT))) {
         clearTimeout(timer)
         resolve(proc)
       }
-    })
-    proc.stderr.on('data', (buf) => {
-      if (String(buf).includes(String(PORT))) {
-        clearTimeout(timer)
-        resolve(proc)
-      }
-    })
+    }
+    proc.stdout.on('data', onData)
+    proc.stderr.on('data', onData)
   })
 }
 
@@ -87,250 +83,228 @@ function assert(cond, label) {
   }
 }
 
-async function snap(page, name, fullPage = false) {
-  const file = path.join(OUT, `${name}.png`)
-  await page.screenshot({ path: file, fullPage })
-  return file
-}
-
-async function waitRibbonRest(page) {
-  await page.waitForSelector('[data-testid="hero-ribbon-logo"]', { timeout: 8000 })
-  await page.waitForFunction(
-    () => {
-      const fold = document.querySelector('.ribbon-logo__fold')
-      return fold && fold.style.opacity === '1'
-    },
-    undefined,
-    { timeout: 7000 },
-  )
-  await page.waitForTimeout(250)
-}
-
-async function getTheme(page) {
-  return page.evaluate(() => document.documentElement.dataset.theme || document.documentElement.getAttribute('data-theme'))
-}
-
-async function scrollIntoView(page, selector) {
-  await page.locator(selector).first().scrollIntoViewIfNeeded()
-  await page.waitForTimeout(450)
+async function snapStage(page, name) {
+  const stage = page.locator('[data-testid="v1-demo-stage"]')
+  await stage.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(220)
+  await stage.screenshot({ path: path.join(OUT, name) })
 }
 
 const preview = await startPreview()
-const browser = await chromium.launch({ executablePath, headless: true })
-
-const variants = [
-  { n: 1, path: '/', name: 'v1', defaultTheme: 'light' },
-  { n: 2, path: '/v2', name: 'v2', defaultTheme: 'dark' },
-  { n: 3, path: '/v3', name: 'v3', defaultTheme: 'light' },
-  { n: 4, path: '/v4', name: 'v4', defaultTheme: 'light' },
-  { n: 5, path: '/v5', name: 'v5', defaultTheme: 'dark' },
-]
-
+let browser
 try {
-  for (const v of variants) {
-    const context = await browser.newContext({
-      viewport: { width: 1440, height: 900 },
-      locale: 'zh-CN',
-    })
-    await context.route('https://api.github.com/**', mockGitHub)
-    await context.addInitScript(() => {
-      try {
-        localStorage.setItem('unyra-site-locale', 'zh')
-      } catch {}
-    })
-    const page = await context.newPage()
-    const errors = []
-    page.on('pageerror', (e) => errors.push(String(e)))
-    page.on('console', (m) => {
-      if (m.type() === 'error') errors.push(m.text())
-    })
+  browser = await chromium.launch({ executablePath, headless: true })
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 960 },
+    deviceScaleFactor: 1.5,
+  })
+  await context.addInitScript(() => {
+    localStorage.setItem('unyra-site-locale', 'zh')
+  })
+  await context.route('https://api.github.com/**', mockGitHub)
 
-    await page.goto(`${BASE}${v.path}`, { waitUntil: 'networkidle' })
-    await page.waitForTimeout(400)
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`))
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`)
+  })
 
-    // 1. Ribbon logo animated & resting
-    const ribbonPresent = await page.locator('[data-testid="hero-ribbon-logo"]').isVisible()
-    assert(ribbonPresent, `${v.name}: ribbon logo visible in hero`)
-    await waitRibbonRest(page)
+  await page.goto(BASE + '/', { waitUntil: 'networkidle' })
+  await page.waitForTimeout(1900)
 
-    // 2. Default theme & no horizontal overflow on desktop
-    const theme0 = await getTheme(page)
-    assert(theme0 === v.defaultTheme, `${v.name}: default theme is ${v.defaultTheme} (got ${theme0})`)
-    const overflow0 = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-    assert(overflow0 <= 2, `${v.name}: no horizontal overflow on desktop (${overflow0}px)`)
-    await snap(page, `${v.name}-01-hero-zh`)
+  // 1. 定稿路由与选稿工具清理
+  assert((await page.locator('.v1-root').count()) === 1, '首页 / 直接渲染经纬版（.v1-root）')
+  assert((await page.locator('[data-testid="picker-bar"]').count()) === 0, '底部选版浮条 PickerBar 已移除')
+  await page.goto(BASE + '/v4', { waitUntil: 'networkidle' })
+  await page.waitForURL((u) => u.pathname === '/', { timeout: 5000 }).catch(() => {})
+  assert(new URL(page.url()).pathname === '/', '旧备选稿路由 /v4 自动重定向回正式首页 /')
+  await page.goto(BASE + '/', { waitUntil: 'networkidle' })
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: path.join(OUT, '01-hero-zh.png') })
 
-    // 3. Theme toggle works and changes palette, screenshot opposite theme
-    await page.click('[data-testid="picker-bar"] button[aria-label*="theme"]')
-    await page.waitForTimeout(750)
-    const theme1 = await getTheme(page)
-    assert(theme1 !== theme0, `${v.name}: theme toggles ${theme0} -> ${theme1}`)
-    await snap(page, `${v.name}-02-hero-alt-theme`)
-    await page.click('[data-testid="picker-bar"] button[aria-label*="theme"]')
-    await page.waitForTimeout(750)
+  // 2. 点词就学（高数 + 原应用组件 + 500ms 过场 + 免加载切换）
+  await page.locator('#v1-play').scrollIntoViewIfNeeded()
+  await page.getByRole('tab', { name: /点词就学/ }).click()
+  await page.waitForTimeout(250)
 
-    // 4. Variant-specific interactive demos
-    if (v.n === 1) {
-      await scrollIntoView(page, '.v1-masthead-box')
-      await page.locator('.v1-masthead-box .v1-term').first().click()
-      await page.waitForTimeout(450)
-      assert(await page.locator('[data-testid="v1-learn-note"] .v1-margin-note').isVisible(), 'v1: learn term reveals margin note')
-      await snap(page, 'v1-03-learn-note')
+  const stageText = await page.locator('[data-testid="learn-split-workspace"]').innerText()
+  assert(stageText.includes('链式法则') && stageText.includes('复合函数'), '点词就学讲义内容已改为高等数学（链式法则/复合函数）')
+  assert((await page.locator('[data-learn-term].moji-learn-new').count()) === 3, '初始 3 个 learn 名词全部为未生成态（moji-learn-new）')
+  assert((await page.locator('[data-testid="v1-learn-doc-panel"]').getAttribute('data-state')) === 'empty', '初始右侧为未生成空态（empty）')
 
-      await page.locator('#try [role="tab"], section [role="tab"]').filter({ hasText: '翻书' }).first().click().catch(async () => {
-        await page.locator('button.v1-tab').nth(3).click()
-      })
-      await page.waitForTimeout(450)
-      await page.locator('button.v1-term', { hasText: '腺苷受体' }).first().click()
-      await page.waitForTimeout(300)
-      assert(
-        (await page.locator('[data-testid="v1-exam-feedback"]').getAttribute('data-state')) === 'correct',
-        'v1: exam correct answer marks correct',
-      )
-    }
+  // 点击未生成的「导数」，精确测量过场时长（截图放到计时结束之后）
+  const tGen0 = Date.now()
+  await page.locator('[data-learn-term="w1"]').click()
+  await page.waitForTimeout(60)
+  const loadingVisible = (await page.locator('[data-testid="v1-learn-doc-panel"] [data-testid="app-doc-pending"]').count()) === 1
+  const waveVisible = (await page.locator('[data-testid="v1-learn-doc-panel"] .moji-wave').count()) === 1
+  assert(loadingVisible && waveVisible, '点击未生成名词后，右侧立即显示应用原版 WaveBars 生成过场动画')
+  // 仅截右侧小面板，减少截图耗时避免干扰 500ms 计时
+  await page.locator('[data-testid="v1-learn-doc-panel"]').screenshot({
+    path: path.join(OUT, '02-learn-loading-500ms.png'),
+    animations: 'disabled',
+  })
 
-    if (v.n === 2) {
-      await scrollIntoView(page, '[data-testid="v2-lab"]')
-      await page.locator('[data-testid="v2-lab"] .v2-term').first().click()
-      await page.waitForTimeout(450)
-      assert(await page.locator('[data-testid="v2-learn-card"]').isVisible(), 'v2: learn term opens glowing card')
-      await snap(page, 'v2-03-glass-lab')
+  await page.locator('[data-testid="v1-learn-doc-panel"] [data-testid="app-doc-pending"]').waitFor({ state: 'detached', timeout: 3000 })
+  const elapsedTotal = Date.now() - tGen0
+  assert(elapsedTotal >= 480 && elapsedTotal <= 1500, `500ms 过场时长符合预期（实测总时长 ${elapsedTotal}ms）`)
 
-      await page.locator('#v2-play [role="tab"]').nth(2).click()
-      await page.waitForTimeout(500)
-      const veil = page.locator('.v2-veil').first()
-      await veil.click()
-      assert((await veil.getAttribute('data-peek')) === 'true', 'v2: frosted mask peek works')
-      assert((await page.locator('[data-testid="v2-lab"]').getAttribute('data-tab')) === 'mask', 'v2: lab glow switches to mask state')
-    }
+  const panelState1 = await page.locator('[data-testid="v1-learn-doc-panel"]').getAttribute('data-state')
+  const rightTitle1 = (await page.locator('[data-testid="v1-learn-doc-panel"] .doc-header-title').innerText()).trim()
+  assert(panelState1 === 'ready' && rightTitle1 === '导数', '过场结束后右侧展示《导数》讲解文档（原应用排版组件）')
+  assert(
+    (await page.locator('[data-learn-term="w1"].moji-learn-known[data-learn-state="created"]').count()) === 1,
+    '生成后超链接变为已生成样式（moji-learn-known + 绿色 ✓）',
+  )
+  await snapStage(page, '03-learn-generated-derivative.png')
 
-    if (v.n === 3) {
-      await scrollIntoView(page, '[data-testid="v3-play"]')
-      await page.locator('.v3-tab-btn').nth(3).click()
-      await page.waitForTimeout(450)
-      await page.locator('button.v3-quiz-opt', { hasText: '腺苷受体' }).first().click()
-      await page.waitForTimeout(220)
-      assert(
-        (await page.locator('[data-testid="v3-exam-feedback"]').getAttribute('data-state')) === 'correct',
-        'v3: quiz correct triggers green verdict banner',
-      )
-      assert((await page.locator('.v3-confetti-piece').count()) > 10, 'v3: confetti burst renders')
-      await snap(page, 'v3-03-quiz-confetti')
-    }
+  // 再生成「复合函数」，随后测试两个已生成词之间免加载切换
+  await page.locator('[data-learn-term="w2"]').click()
+  await page.locator('[data-testid="v1-learn-doc-panel"] [data-testid="app-doc-pending"]').waitFor({ state: 'detached', timeout: 3000 })
 
-    if (v.n === 4) {
-      await scrollIntoView(page, '[data-testid="v4-manuscript"]')
-      await page.locator('[data-testid="v4-manuscript"] .v4-term').first().click()
-      await page.waitForTimeout(650)
-      assert(await page.locator('[data-testid="v4-learn-note"]').isVisible(), 'v4: cinnabar annotation appears')
-      await snap(page, 'v4-03-zhupi')
-
-      await page.locator('.v4-tab-item').nth(3).click()
-      await page.waitForTimeout(800)
-      await page.locator('button.v4-ink-ans', { hasText: '腺苷受体' }).first().click()
-      await page.waitForTimeout(800)
-      assert(
-        (await page.locator('[data-testid="v4-exam-feedback"]').getAttribute('data-state')) === 'correct',
-        'v4: tracing answer draws vermilion circle and marks correct',
-      )
-      await snap(page, 'v4-04-vermilion-circle')
-
-      // Seal in download section stamps down in view
-      await scrollIntoView(page, '#v4-download')
-      await page.waitForTimeout(1500)
-      await snap(page, 'v4-05-download-seal')
-    }
-
-    if (v.n === 5) {
-      // Theater sticky scroll & hotspot popover
-      await scrollIntoView(page, '[data-testid="v5-scene-controls"]')
-      await page.waitForTimeout(800)
-      await page.locator('[data-testid="v5-scene-controls"] button').nth(3).click()
-      await page.waitForTimeout(1400)
-      assert((await page.locator('[data-testid="v5-scene-controls"]').getAttribute('data-index')) === '3', 'v5: theater chip switches scene to exam')
-      await page.locator('.v5-hotspot').first().click()
-      await page.waitForTimeout(450)
-      assert(await page.locator('.v5-pop').isVisible(), 'v5: hotspot popover opens over screenshot')
-      await snap(page, 'v5-03-theater-hotspot')
-
-      await scrollIntoView(page, '[data-testid="v5-lab"]')
-      await page.locator('[data-testid="v5-lab"] .v5-pill-term').first().click()
-      await page.waitForTimeout(400)
-      assert(await page.locator('[data-testid="v5-learn-note"]').isVisible(), 'v5: inline lab learn interaction works')
-    }
-
-    // Mid-page signature sections for visual review
-    const extraShots = {
-      1: [['#v1-features', 'v1-06-features'], ['#v1-scenes figure, #v1-scenes button', 'v1-07-gallery']],
-      2: [['#v2-helpers', 'v2-06-orbs']],
-      3: [['#v3-features', 'v3-06-level-path'], ['#v3-helpers', 'v3-07-turtles']],
-      4: [['#v4-scenes figure', 'v4-06-scene-leaf']],
-      5: [['#v5-helpers', 'v5-06-helpers']],
-    }
-    for (const [sel, file] of extraShots[v.n]) {
-      const loc = page.locator(sel).first()
-      if ((await loc.count()) > 0) {
-        await loc.scrollIntoViewIfNeeded()
-        await page.waitForTimeout(1300)
-        await snap(page, file)
+  const instantResults = []
+  for (const term of ['w1', 'w2', 'w1']) {
+    await page.locator(`[data-learn-term="${term}"]`).click()
+    // 下一渲染帧立即读取：若需生成会出现 loading 节点；免加载则应直接看到目标文档
+    const r = await page.evaluate(() => {
+      const panel = document.querySelector('[data-testid="v1-learn-doc-panel"]')
+      return {
+        loadingCount: panel.querySelectorAll('[data-testid="app-doc-pending"]').length,
+        title: panel.querySelector('.doc-header-title')?.textContent?.trim() ?? '',
+        activeAttr: panel.getAttribute('data-active-term'),
       }
-    }
-
-    // 5. Picker navigation across concepts
-    const targetN = v.n === 1 ? 4 : 1
-    await page.click(`[data-testid="pick-v${targetN}"]`)
-    await page.waitForTimeout(900)
-    const urlAfter = page.url()
-    const expectedSuffix = targetN === 1 ? '/' : `/v${targetN}`
-    assert(
-      urlAfter.endsWith(expectedSuffix) && (await page.locator(`.v${targetN}-root`).isVisible()),
-      `${v.name}: PickerBar navigates to ${expectedSuffix}`,
-    )
-
-    // Back to original variant, English screenshot
-    await page.goto(`${BASE}${v.path}`, { waitUntil: 'networkidle' })
-    await page.click('[data-testid="picker-bar"] button[aria-label*="language"]')
-    await page.waitForTimeout(600)
-    await page.evaluate(() => window.scrollTo(0, 0))
-    await waitRibbonRest(page)
-    assert((await page.evaluate(() => localStorage.getItem('unyra-site-locale'))) === 'en', `${v.name}: locale switches to English`)
-    const overflowEn = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-    assert(overflowEn <= 2, `${v.name}: no horizontal overflow in English (${overflowEn}px)`)
-    await snap(page, `${v.name}-04-hero-en`)
-
-    assert(errors.length === 0, `${v.name}: zero console/page errors${errors.length ? ' (' + errors.slice(0, 2).join(' | ') + ')' : ''}`)
-    await context.close()
-  }
-
-  // 6. Mobile 390px checks for all 5 concepts
-  for (const v of variants) {
-    const context = await browser.newContext({
-      viewport: { width: 390, height: 844 },
-      isMobile: true,
-      hasTouch: true,
-      deviceScaleFactor: 2,
     })
-    await context.route('https://api.github.com/**', mockGitHub)
-    await context.addInitScript(() => {
-      try {
-        localStorage.setItem('unyra-site-locale', 'zh')
-      } catch {}
-    })
-    const page = await context.newPage()
-    await page.goto(`${BASE}${v.path}`, { waitUntil: 'networkidle' })
-    await waitRibbonRest(page)
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-    assert(overflow <= 2, `${v.name}: mobile 390px no horizontal overflow (${overflow}px)`)
-    await snap(page, `${v.name}-05-mobile-zh`)
-    await context.close()
+    instantResults.push({ term, ...r })
   }
+  assert(
+    instantResults.every((r) => r.loadingCount === 0 && r.activeAttr === r.term && r.title === (r.term === 'w1' ? '导数' : '复合函数')),
+    `已生成的名词互相点击时零加载直接切换（实测 ${JSON.stringify(instantResults.map((r) => [r.term, r.loadingCount, r.title]))}）`,
+  )
+  await snapStage(page, '04-learn-switched-instant.png')
+
+  // 3. 选中就问（指定文本可选 + 100% 复刻原菜单）
+  await page.getByRole('tab', { name: /选中就问/ }).click()
+  await page.waitForTimeout(300)
+
+  const userSelectNormal = await page.$eval('[data-testid="v1-ask-surface"] .note-preview p', (el) => getComputedStyle(el).userSelect)
+  const userSelectSpan = await page.$eval('[data-selectable-span="sel1"]', (el) => getComputedStyle(el).userSelect)
+  assert(userSelectNormal === 'none' && userSelectSpan === 'text', `非指定文本不可选中(user-select=${userSelectNormal})，指定文本可选(user-select=${userSelectSpan})`)
+
+  // 尝试真实鼠标拖选指定 span
+  const selBox = await page.locator('[data-selectable-span="sel1"]').boundingBox()
+  if (selBox) {
+    await page.mouse.move(selBox.x + 3, selBox.y + selBox.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(selBox.x + selBox.width - 3, selBox.y + selBox.height / 2, { steps: 10 })
+    await page.mouse.up()
+  }
+  await page.waitForTimeout(120)
+  if ((await page.locator('[data-testid="app-selection-menu-card"]').count()) === 0) {
+    await page.locator('[data-selectable-span="sel1"]').click()
+    await page.waitForTimeout(120)
+  }
+  assert((await page.locator('[data-testid="app-selection-menu-card"]').count()) === 1, '选中文本后弹出原应用 SelectionMenuCard')
+  const labels = await page.locator('[data-testid="app-selection-menu-card"] [role="menuitem"]').allInnerTexts()
+  assert(
+    labels.length === 3 && labels[0].includes('了解') && labels[1].includes('注解') && labels[2].includes('标记'),
+    `菜单三项与原应用一致：${labels.map((s) => s.trim()).join(' / ')}`,
+  )
+
+  // 悬停「标记」弹出 14 色二级色板
+  await page.locator('[data-testid="app-selection-menu-card"] [role="menuitem"]').nth(2).hover()
+  await page.waitForTimeout(180)
+  const swatchCount = await page.locator('[data-highlight-submenu] .moji-hl-swatch').count()
+  assert(swatchCount === 14, `悬停「标记」展开原应用二级色板（14 色，实测 ${swatchCount}）`)
+  await page.locator('[data-testid="app-selection-menu-card"]').screenshot({ path: path.join(OUT, '05-ask-menu-card.png') })
+  await page.screenshot({ path: path.join(OUT, '06-ask-menu-with-submenu.png') })
+
+  await page.locator('[data-highlight-color="amber"]').click()
+  await page.waitForTimeout(100)
+  assert(
+    (await page.locator('[data-anno-span="sel1"][data-anno-kind="mark"]').count()) === 1,
+    '选择色板颜色后正文片段染上对应标记色',
+  )
+
+  // 「了解」生成 AI 注解（result 模式）
+  await page.locator('[data-selectable-span="sel2"]').click()
+  await page.waitForTimeout(100)
+  await page.locator('[data-testid="app-selection-menu-card"] [role="menuitem"]').nth(0).click()
+  await page.locator('[data-testid="ask-ai-answer"]').waitFor({ state: 'visible', timeout: 2000 })
+  assert((await page.locator('[data-anno-span="sel2"][data-anno-kind="understand"]').count()) === 1, '「了解」给选中词添加绿色 AI 注解并在菜单结果页展示讲解')
+  await page.locator('[data-testid="app-selection-menu-card"]').screenshot({ path: path.join(OUT, '07-ask-ai-result-card.png') })
+  await page.locator('button[title="关闭"]').click().catch(() => {})
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(80)
+
+  // 「注解」写入自己的笔记（editor 模式）
+  await page.locator('[data-selectable-span="sel3"]').click()
+  await page.waitForTimeout(100)
+  await page.locator('[data-testid="app-selection-menu-card"] [role="menuitem"]').nth(1).click()
+  await page.locator('[data-testid="app-selection-menu-card"] textarea').fill('链式法则口诀：外层求导乘内层求导')
+  await page.locator('[data-testid="app-selection-menu-card"] button').filter({ hasText: '保存' }).click()
+  await page.waitForTimeout(100)
+  const summaryText = await page.locator('[data-testid="ask-marks-summary"]').innerText().catch(() => '')
+  assert(summaryText.includes('链式法则口诀：外层求导乘内层求导'), '「注解」保存后在正文加蓝标并记录到页下注解列表')
+  await snapStage(page, '08-ask-all-marks.png')
+
+  // 4. 遮词自测（原应用记忆模式组件）
+  await page.getByRole('tab', { name: /遮词自测/ }).click()
+  await page.waitForTimeout(280)
+  assert((await page.locator('#v1-play .note-preview.moji-memory-on').count()) === 1, '遮词自测使用原应用 .moji-memory-on 记忆模式容器')
+  assert((await page.locator('.moji-mem-word').count()) >= 3, '正文核心词组被原应用纸色遮块盖住（.moji-mem-word）')
+  await page.locator('[data-testid="v1-memory-card"] input[type=range]').fill('100')
+  await page.waitForTimeout(80)
+  assert((await page.locator('[data-testid="v1-memory-percent"]').innerText()).trim() === '100%', '拖动覆盖范围滑块到 100% 生效')
+  await page.locator('[data-testid="v1-memory-card"] input[type=range]').fill('60')
+  await snapStage(page, '09-mask-memory-mode.png')
+
+  // 5. 翻书考自己（原应用开卷高亮 .openbook-highlight-text）
+  await page.getByRole('tab', { name: /翻书考自己/ }).click()
+  await page.waitForTimeout(280)
+  assert((await page.locator('.openbook-highlight-text').count()) === 4, '原文可作答片段使用原应用开卷高亮 .openbook-highlight-text')
+  await page.locator('[data-quiz-seg="d1"]').click()
+  await page.waitForTimeout(80)
+  assert((await page.locator('[data-testid="v1-exam-feedback"]').getAttribute('data-state')) === 'wrong', '点错原文片段给出错误反馈')
+  await page.getByRole('button', { name: '重新作答' }).click()
+  await page.waitForTimeout(80)
+  await page.locator('[data-quiz-seg="answer"]').click()
+  await page.waitForTimeout(120)
+  assert((await page.locator('[data-testid="v1-exam-feedback"]').getAttribute('data-state')) === 'correct', '点中高数正确答案片段判为答对')
+  await snapStage(page, '10-exam-correct.png')
+
+  // 6. 暗色主题下原应用 token 映射验证
+  await page.getByRole('tab', { name: /点词就学/ }).click()
+  await page.locator('[data-learn-term="w1"]').click()
+  await page.locator('[data-testid="v1-learn-doc-panel"] [data-testid="app-doc-pending"]').waitFor({ state: 'detached', timeout: 3000 })
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click()
+  await page.waitForTimeout(450)
+  const darkTitleColor = await page.$eval('[data-testid="v1-learn-doc-panel"] .doc-header-title', (el) => getComputedStyle(el).color)
+  assert(darkTitleColor === 'rgb(246, 242, 234)', `暗色主题下原应用墨色 token 生效（标题色 ${darkTitleColor} = #f6f2ea）`)
+  await snapStage(page, '11-learn-dark-theme.png')
+  await page.getByRole('button', { name: 'Switch to light theme' }).click()
+  await page.waitForTimeout(450)
+
+  // 7. 英文模式验证
+  await page.getByRole('button', { name: 'EN', exact: true }).click()
+  await page.waitForTimeout(350)
+  const enText = await page.locator('#v1-play').innerText()
+  assert(enText.includes('Chain Rule') && enText.includes('Tap to learn'), '英文模式切换正常且演示内容同步为英文高数')
+  await snapStage(page, '12-learn-english.png')
+
+  // 8. 移动端无横向溢出
+  await page.getByRole('button', { name: '中文', exact: true }).click()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(350)
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  assert(overflow <= 1, `390px 移动端无横向溢出（差值 ${overflow}px）`)
+  await snapStage(page, '13-mobile-learn.png')
+
+  assert(errors.length === 0, `零 console/page 错误（实际 ${errors.length}：${errors.slice(0, 3).join(' | ')}）`)
+
+  console.log(`\nRESULT: ${passed} passed, ${failures.length} failed`)
 } finally {
-  await browser.close()
+  if (browser) await browser.close()
   preview.kill()
 }
-
-console.log(`\nResult: ${passed} passed, ${failures.length} failed.`)
-if (failures.length) {
-  for (const f of failures) console.error(`  - ${f}`)
-  process.exit(1)
-}
+if (failures.length) process.exit(1)

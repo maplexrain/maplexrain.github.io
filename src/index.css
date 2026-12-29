@@ -54,6 +54,17 @@
   --color-accent-ink: var(--accent-ink);
   --color-warn: var(--warn);
   --color-ok: var(--ok);
+
+  /* 桌面应用原生 token 桥接（在 .unyra-app 作用域内覆盖 --u-* 变量即切换为原应用亮暗色板） */
+  --color-paper: var(--u-paper, #f5f2eb);
+  --color-paper-deep: var(--u-paper-deep, #eee9dd);
+  --color-card: var(--u-card, #fcfbf7);
+  --color-ink-soft: var(--u-ink-soft, #6e665b);
+  --color-ink-faint: var(--u-ink-faint, #a89e90);
+  --color-line-strong: var(--u-line-strong, #d0c6b1);
+  --color-seal: var(--u-seal, #a8432f);
+  --color-seal-deep: var(--u-seal-deep, #8c3524);
+  --color-warn-deep: var(--u-warn-deep, #8a6420);
 }
 
 html {

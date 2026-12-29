@@ -54,9 +54,9 @@ const zhV1: VariantText = {
   },
   play: {
     title: '不用下载，先在这儿试一下',
-    sub: '下面这些都是归一里每天真实在用的本事。',
-    hintLearn: '点讲义里带下划线的名词试试：',
-    hintAsk: '点带底色的短语，试试右侧三个小工具：',
+    sub: '下面用的是和桌面端一样的文档组件，演示内容换成了高等数学。点词、划选、遮词、作答，跟装在电脑里一样。',
+    hintLearn: '点讲义里带 ＋ 的红色名词，右侧会生成它的讲解文档：',
+    hintAsk: '划选（或点一下）正文里带浅底色的词句，其余文字不会被选中：',
     tabs: { learn: '点词就学', ask: '选中就问', mask: '遮词自测', exam: '翻书考自己' },
   },
   helpers: {
@@ -122,9 +122,9 @@ const enV1: VariantText = {
   },
   play: {
     title: 'Try it right here, before you install',
-    sub: 'Small live slices of what you do in Unyra every day.',
-    hintLearn: 'Tap the underlined words in the note:',
-    hintAsk: 'Tap the highlighted phrase, then try an action:',
+    sub: 'Built with the same document components as the desktop app, using calculus examples. Click, select, mask and answer just like in Unyra.',
+    hintLearn: 'Click a red ＋ term in the note to generate its explanation on the right:',
+    hintAsk: 'Drag to select (or click) the marked phrases — other text cannot be selected:',
     tabs: { learn: 'Tap to learn', ask: 'Select & ask', mask: 'Hide & recall', exam: 'Open-book quiz' },
   },
   helpers: {
