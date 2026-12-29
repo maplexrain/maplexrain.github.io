@@ -1,100 +1,123 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Info } from 'lucide-react'
-import { useI18n } from '@/i18n'
-import { SectionHeading } from './ui/SectionHeading'
-import { Reveal } from './ui/Reveal'
-import { LearnGraphDemo } from './demos/LearnGraphDemo'
-import { AgentTeamDemo } from './demos/AgentTeamDemo'
-import { DocLabDemo } from './demos/DocLabDemo'
-import { OpenBookDemo } from './demos/OpenBookDemo'
-import { MessageAnthology } from './demos/MessageAnthology'
+import { useI18n } from '../i18n'
+import { SectionHeader } from './ui/SectionHeader'
+import { EASE } from './ui/motion'
+import { LearnDemo } from './demos/LearnDemo'
+import { TeamDemo } from './demos/TeamDemo'
+import { DocDemo } from './demos/DocDemo'
+import { ExamDemo } from './demos/ExamDemo'
+import { MessageDemo } from './demos/MessageDemo'
 
-type TabId = 'learn' | 'team' | 'doc' | 'exam' | 'message'
-
+/** 02 · 核心能力：五个可交互演示，章节刻度切换 + 键盘左右键 */
 export function Showcase() {
   const { t } = useI18n()
-  const [active, setActive] = useState<TabId>('learn')
+  const tabs = t.showcase.tabs
+  const [tab, setTab] = useState(0)
+  const current = tabs[tab]
+
+  const render = () => {
+    switch (current.id) {
+      case 'learn':
+        return <LearnDemo />
+      case 'team':
+        return <TeamDemo />
+      case 'doc':
+        return <DocDemo />
+      case 'exam':
+        return <ExamDemo />
+      default:
+        return <MessageDemo />
+    }
+  }
 
   return (
-    <section id="showcase" className="relative py-24 sm:py-28">
-      {/* Subtle band tint */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-line-strong to-transparent" />
+    <section id="showcase" className="border-b border-line">
+      <div className="px-5 py-16 sm:px-8 lg:px-12 lg:py-24">
+        <SectionHeader
+          index={t.showcase.index}
+          kicker={t.showcase.kicker}
+          lines={[
+            t.showcase.titleA,
+            <span key="accent" className="text-accent">
+              {t.showcase.titleAccent}
+            </span>,
+          ]}
+          subtitle={t.showcase.subtitle}
+        />
+      </div>
 
-      <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
-          <SectionHeading
-            index={t.showcase.index}
-            kicker={t.showcase.kicker}
-            titleA={t.showcase.titleA}
-            titleAccent={t.showcase.titleAccent}
-            subtitle={t.showcase.subtitle}
-          />
-          <Reveal delay={0.15}>
-            <div className="flex max-w-sm items-start gap-2.5 rounded-2xl border border-line bg-elevated/70 p-3.5 text-xs leading-relaxed text-muted">
-              <Info size={15} className="mt-0.5 shrink-0 text-seal" />
-              <span>{t.showcase.honestNote}</span>
-            </div>
-          </Reveal>
+      <div className="border-t border-line">
+        <div
+          role="tablist"
+          aria-label={t.showcase.kicker}
+          className="grid grid-cols-2 gap-px bg-line sm:grid-cols-5"
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight') {
+              e.preventDefault()
+              setTab((i) => (i + 1) % tabs.length)
+            } else if (e.key === 'ArrowLeft') {
+              e.preventDefault()
+              setTab((i) => (i - 1 + tabs.length) % tabs.length)
+            }
+          }}
+        >
+          {tabs.map((item, i) => {
+            const on = tab === i
+            return (
+              <button
+                key={item.id}
+                role="tab"
+                type="button"
+                aria-selected={on}
+                aria-controls={`panel-${item.id}`}
+                id={`tab-${item.id}`}
+                onClick={() => setTab(i)}
+                className={`relative bg-bg px-4 py-4 text-left transition-colors duration-200 ${
+                  on ? 'bg-panel' : 'hover:bg-panel/60'
+                }`}
+              >
+                <span className={`mono-label block ${on ? 'text-accent' : ''}`}>
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <span className="mt-2.5 block text-sm font-medium text-ink">{item.label}</span>
+                <span className="mt-1 block text-[12px] text-faint">{item.sub}</span>
+                {on && (
+                  <motion.span
+                    layoutId="chapter-underline"
+                    className="absolute inset-x-0 bottom-0 h-px bg-accent"
+                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                  />
+                )}
+              </button>
+            )
+          })}
         </div>
 
-        {/* Tab selector */}
-        <Reveal delay={0.1}>
-          <div
-            role="tablist"
-            aria-label={t.showcase.kicker}
-            className="mt-12 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5"
-          >
-            {t.showcase.tabs.map((tab) => {
-              const isActive = active === tab.id
-              return (
-                <button
-                  key={tab.id}
-                  role="tab"
-                  type="button"
-                  aria-selected={isActive}
-                  onClick={() => setActive(tab.id as TabId)}
-                  className={`relative rounded-2xl px-4 py-3.5 text-left transition-colors cursor-pointer ${
-                    isActive ? 'text-seal-on' : 'border border-line bg-elevated/70 text-ink hover:border-line-strong'
-                  }`}
-                >
-                  {isActive ? (
-                    <motion.span
-                      layoutId="showcase-active-tab"
-                      className="absolute inset-0 rounded-2xl bg-seal shadow-[0_14px_28px_-14px_var(--glow)]"
-                      transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-                    />
-                  ) : null}
-                  <span className="relative z-10 block">
-                    <span className="block text-sm font-semibold">{tab.label}</span>
-                    <span className={`mt-0.5 block text-[11px] ${isActive ? 'text-seal-on/80' : 'text-faint'}`}>
-                      {tab.sub}
-                    </span>
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </Reveal>
+        <div className="flex items-center justify-between border-y border-line px-4 py-2.5">
+          <span className="mono-label">
+            {t.ui.specimen} {String(tab + 1).padStart(2, '0')} / {String(tabs.length).padStart(2, '0')} · {current.id}
+          </span>
+          <span className="mono-label hidden sm:inline">{current.label}</span>
+        </div>
 
-        {/* Active demo stage */}
-        <div className="mt-6 rounded-[32px] border border-line bg-elevated/50 p-3 backdrop-blur-sm sm:p-6 lg:p-8">
+        <div role="tabpanel" id={`panel-${current.id}`} aria-labelledby={`tab-${current.id}`}>
           <AnimatePresence mode="wait">
             <motion.div
-              key={active}
-              initial={{ opacity: 0, y: 16 }}
+              key={current.id}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.3, ease: EASE }}
             >
-              {active === 'learn' ? <LearnGraphDemo /> : null}
-              {active === 'team' ? <AgentTeamDemo /> : null}
-              {active === 'doc' ? <DocLabDemo /> : null}
-              {active === 'exam' ? <OpenBookDemo /> : null}
-              {active === 'message' ? <MessageAnthology /> : null}
+              {render()}
             </motion.div>
           </AnimatePresence>
         </div>
+
+        <p className="border-t border-line px-4 py-3 text-[12px] leading-relaxed text-faint">
+          {t.showcase.honestNote}
+        </p>
       </div>
     </section>
   )

@@ -1,207 +1,167 @@
 import { useEffect, useState } from 'react'
-import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react'
-import { ArrowUpRight, Download, Menu, Moon, Sun, X } from 'lucide-react'
-import { useI18n } from '@/i18n'
-import { useTheme } from '@/theme/ThemeProvider'
-import { useGitHubRepo } from '@/hooks/useGitHubRepo'
-import { Logo } from './ui/Logo'
+import { AnimatePresence, motion } from 'motion/react'
+import { Command, Download, Menu, Moon, Sun, X } from 'lucide-react'
+import { useI18n } from '../i18n'
+import { useTheme } from '../theme/ThemeProvider'
+import { useGitHubRepo } from '../hooks/useGitHubRepo'
+import { EASE } from './ui/motion'
 
-const SECTION_IDS = ['why', 'showcase', 'local', 'gallery'] as const
+const SECTIONS = [
+  { id: 'why', index: '01', key: 'why' },
+  { id: 'showcase', index: '02', key: 'showcase' },
+  { id: 'local', index: '03', key: 'local' },
+  { id: 'gallery', index: '04', key: 'gallery' },
+] as const
 
-export function Navbar() {
+export function Navbar({ onOpenPalette }: { onOpenPalette: () => void }) {
   const { t, locale, toggleLocale } = useI18n()
   const { theme, toggleTheme } = useTheme()
   const repo = useGitHubRepo()
-  const [scrolled, setScrolled] = useState(false)
   const [active, setActive] = useState<string>('')
+  const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
-  const { scrollYProgress } = useScroll()
-  const scaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 28, restDelta: 0.001 })
-
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24)
+    const onScroll = () => setScrolled(window.scrollY > 8)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
+    const nodes = SECTIONS.map((s) => document.getElementById(s.id)).filter((n): n is HTMLElement => !!n)
+    if (!nodes.length) return
+    const io = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActive(entry.target.id)
-        }
+        const visible = entries.filter((e) => e.isIntersecting)
+        if (visible.length) setActive(visible[0].target.id)
       },
-      { rootMargin: '-28% 0px -60% 0px', threshold: 0 },
+      { rootMargin: '-40% 0px -50% 0px' },
     )
-    for (const id of SECTION_IDS) {
-      const el = document.getElementById(id)
-      if (el) observer.observe(el)
-    }
-    return () => observer.disconnect()
+    nodes.forEach((n) => io.observe(n))
+    return () => io.disconnect()
   }, [])
 
-  const navLinks = [
-    { id: 'why', label: t.nav.why },
-    { id: 'showcase', label: t.nav.showcase },
-    { id: 'local', label: t.nav.local },
-    { id: 'gallery', label: t.nav.gallery },
-  ]
-
-  const handleThemeClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    toggleTheme({ x: e.clientX, y: e.clientY })
-  }
+  const label = (key: (typeof SECTIONS)[number]['key']) => t.nav[key]
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 w-full">
-      <motion.div
-        className="h-[2px] origin-left bg-seal"
-        style={{ scaleX }}
-        aria-hidden="true"
-      />
-      <div
-        className={`transition-all duration-500 ${
-          scrolled
-            ? 'bg-glass backdrop-blur-xl border-b border-line shadow-[0_8px_30px_-18px_rgba(0,0,0,0.18)]'
-            : 'bg-transparent border-b border-transparent'
-        }`}
-      >
-        <nav className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 sm:px-8">
-          <a href="#" aria-label={t.brand.name} className="shrink-0">
-            <Logo />
+    <header
+      className={`sticky top-0 z-40 w-full border-b transition-colors duration-300 ${
+        scrolled ? 'border-line bg-bg/80 backdrop-blur-md' : 'border-transparent bg-transparent'
+      }`}
+    >
+      <div className="mx-auto flex h-14 w-full max-w-[1240px] items-center gap-4 px-5 sm:px-8 lg:px-12">
+        <a href="#top" className="group flex items-center gap-2.5">
+          <img src="/media/logo.png" alt="" className="h-5 w-5" />
+          <span className="font-display text-[15px] font-semibold tracking-[-0.02em] text-ink">Unyra</span>
+          <span className="mono-label hidden sm:inline">{t.brand.short}</span>
+        </a>
+
+        <nav aria-label={t.brand.name} className="ml-6 hidden items-center gap-1 lg:flex">
+          {SECTIONS.map((section) => {
+            const on = active === section.id
+            return (
+              <a
+                key={section.id}
+                href={`#${section.id}`}
+                className={`relative px-3 py-2 text-[13px] transition-colors ${
+                  on ? 'text-ink' : 'text-muted hover:text-ink'
+                }`}
+              >
+                <span className="mono-label mr-2">{section.index}</span>
+                {label(section.key)}
+                {on && (
+                  <motion.span
+                    layoutId="nav-underline"
+                    className="absolute inset-x-3 bottom-0.5 h-px bg-accent"
+                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                  />
+                )}
+              </a>
+            )
+          })}
+        </nav>
+
+        <div className="ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenPalette}
+            aria-label={t.ui.cmd.hint}
+            className="hidden h-8 items-center gap-2 border border-line px-2.5 text-muted transition-colors hover:border-line-strong hover:text-ink sm:inline-flex"
+          >
+            <Command size={12} />
+            <span className="mono-label">K</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleLocale}
+            aria-label={t.nav.switchLang}
+            className="mono-label h-8 border border-line px-2.5 text-muted transition-colors hover:border-line-strong hover:text-ink"
+          >
+            {locale === 'zh' ? 'EN' : '中'}
+          </button>
+
+          <button
+            type="button"
+            onClick={(e) => toggleTheme({ x: e.clientX, y: e.clientY })}
+            aria-label={theme === 'dark' ? t.nav.toLight : t.nav.toDark}
+            className="flex h-8 w-8 items-center justify-center border border-line text-muted transition-colors hover:border-line-strong hover:text-ink"
+          >
+            {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+          </button>
+
+          <a
+            href={repo.downloadUrl}
+            className="hidden h-8 items-center gap-2 bg-accent px-3.5 text-[13px] font-medium text-accent-ink transition-transform duration-150 active:scale-[0.98] sm:inline-flex"
+          >
+            <Download size={13} />
+            {t.nav.download}
           </a>
 
-          {/* Desktop nav */}
-          <div className="hidden lg:flex items-center gap-1 rounded-full border border-line bg-elevated/60 p-1 backdrop-blur">
-            {navLinks.map((item) => {
-              const isActive = active === item.id
-              return (
-                <a
-                  key={item.id}
-                  href={`#${item.id}`}
-                  className={`relative rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors ${
-                    isActive ? 'text-ink' : 'text-muted hover:text-ink'
-                  }`}
-                >
-                  {isActive ? (
-                    <motion.span
-                      layoutId="nav-active-pill"
-                      className="absolute inset-0 rounded-full bg-paper ring-1 ring-line shadow-sm"
-                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                    />
-                  ) : null}
-                  <span className="relative z-10">{item.label}</span>
-                </a>
-              )
-            })}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <a
-              href={repo.releaseUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="hidden xl:inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 font-mono text-[11px] text-muted hover:text-seal hover:border-seal/40 transition-colors"
-              title={t.hero.liveRelease}
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${repo.isLive ? 'bg-moss' : 'bg-ochre'}`} />
-              v{repo.version}
-            </a>
-
-            <button
-              type="button"
-              onClick={toggleLocale}
-              title={t.nav.switchLang}
-              aria-label={t.nav.switchLang}
-              className="inline-flex h-9 min-w-9 items-center justify-center rounded-full border border-line bg-elevated/70 px-2.5 text-xs font-semibold text-ink hover:border-line-strong hover:bg-elevated transition-colors cursor-pointer"
-            >
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span
-                  key={locale}
-                  initial={{ y: 8, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  exit={{ y: -8, opacity: 0 }}
-                  transition={{ duration: 0.18 }}
-                >
-                  {locale === 'zh' ? 'EN' : '中文'}
-                </motion.span>
-              </AnimatePresence>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleThemeClick}
-              title={theme === 'light' ? t.nav.toDark : t.nav.toLight}
-              aria-label={theme === 'light' ? t.nav.toDark : t.nav.toLight}
-              className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-line bg-elevated/70 text-ink hover:border-line-strong hover:bg-elevated transition-colors cursor-pointer"
-            >
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span
-                  key={theme}
-                  initial={{ rotate: -90, scale: 0.4, opacity: 0 }}
-                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
-                  exit={{ rotate: 90, scale: 0.4, opacity: 0 }}
-                  transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex"
-                >
-                  {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
-                </motion.span>
-              </AnimatePresence>
-            </button>
-
-            <a
-              href={repo.downloadUrl}
-              className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-medium text-paper hover:bg-seal hover:text-seal-on transition-colors"
-            >
-              <Download size={13} />
-              <span>{t.nav.download}</span>
-            </a>
-
-            <button
-              type="button"
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-label={menuOpen ? t.nav.close : t.nav.menu}
-              className="lg:hidden flex h-9 w-9 items-center justify-center rounded-full border border-line bg-elevated text-ink cursor-pointer"
-            >
-              {menuOpen ? <X size={17} /> : <Menu size={17} />}
-            </button>
-          </div>
-        </nav>
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label={menuOpen ? t.nav.close : t.nav.menu}
+            aria-expanded={menuOpen}
+            className="flex h-8 w-8 items-center justify-center border border-line text-ink lg:hidden"
+          >
+            {menuOpen ? <X size={15} /> : <Menu size={15} />}
+          </button>
+        </div>
       </div>
 
       <AnimatePresence>
-        {menuOpen ? (
+        {menuOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:hidden mx-4 mt-2 rounded-2xl border border-line bg-elevated p-4 shadow-xl"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.28, ease: EASE }}
+            className="overflow-hidden border-t border-line bg-bg lg:hidden"
           >
-            <div className="flex flex-col divide-y divide-line">
-              {navLinks.map((item) => (
+            <div className="px-5 py-3 sm:px-8">
+              {SECTIONS.map((section) => (
                 <a
-                  key={item.id}
-                  href={`#${item.id}`}
+                  key={section.id}
+                  href={`#${section.id}`}
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center justify-between py-3 text-sm font-medium text-ink"
+                  className="flex items-center gap-3 border-b border-line py-3 text-sm text-ink last:border-b-0"
                 >
-                  {item.label}
-                  <ArrowUpRight size={14} className="text-faint" />
+                  <span className="mono-label">{section.index}</span>
+                  {label(section.key)}
                 </a>
               ))}
+              <a
+                href={repo.downloadUrl}
+                className="mt-3 mb-2 flex h-10 items-center justify-center gap-2 bg-accent text-sm font-medium text-accent-ink"
+              >
+                <Download size={14} />
+                {t.nav.downloadWindows}
+              </a>
             </div>
-            <a
-              href={repo.downloadUrl}
-              onClick={() => setMenuOpen(false)}
-              className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-seal px-4 py-2.5 text-sm font-medium text-seal-on"
-            >
-              <Download size={15} />
-              {t.nav.downloadWindows}
-            </a>
           </motion.div>
-        ) : null}
+        )}
       </AnimatePresence>
     </header>
   )

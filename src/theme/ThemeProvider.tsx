@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 
 export type ThemeMode = 'light' | 'dark'
@@ -12,20 +12,16 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 const STORAGE_KEY = 'unyra-site-theme'
 
+/** 默认夜航（暗色精密）；用户显式选择后以 localStorage 为准。 */
 function readInitialTheme(): ThemeMode {
-  if (typeof document !== 'undefined') {
-    const attr = document.documentElement.dataset.theme
-    if (attr === 'light' || attr === 'dark') return attr
-  }
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
     if (saved === 'light' || saved === 'dark') return saved
   } catch {
-    // ignore
+    // ignore storage errors
   }
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light'
+  const attr = typeof document !== 'undefined' ? document.documentElement.dataset.theme : undefined
+  return attr === 'light' ? 'light' : 'dark'
 }
 
 interface ViewTransition {
@@ -35,41 +31,25 @@ interface ViewTransition {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(readInitialTheme)
-  const manualRef = useRef<boolean>(false)
 
   const applyDom = useCallback((next: ThemeMode) => {
-    document.documentElement.dataset.theme = next
-    document.documentElement.style.colorScheme = next
+    const root = document.documentElement
+    root.dataset.theme = next
+    root.style.colorScheme = next
     const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.setAttribute('content', next === 'dark' ? '#141310' : '#f5f1e8')
+    if (meta) meta.setAttribute('content', next === 'dark' ? '#08090b' : '#ffffff')
   }, [])
 
   useEffect(() => {
     applyDom(theme)
   }, [theme, applyDom])
 
-  // Follow OS theme only until the user explicitly chooses one
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(STORAGE_KEY)) manualRef.current = true
-    } catch {
-      // ignore
-    }
-    const mq = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = (e: MediaQueryListEvent) => {
-      if (!manualRef.current) setThemeState(e.matches ? 'dark' : 'light')
-    }
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
-
   const setTheme = useCallback(
     (next: ThemeMode, origin?: { x: number; y: number }) => {
-      manualRef.current = true
       try {
         localStorage.setItem(STORAGE_KEY, next)
       } catch {
-        // ignore
+        // ignore storage errors
       }
 
       const doc = document as Document & {
@@ -96,15 +76,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       vt.ready
         .then(() => {
           const x = origin?.x ?? window.innerWidth / 2
-          const y = origin?.y ?? 48
+          const y = origin?.y ?? 28
           const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
           document.documentElement.animate(
             {
               clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`],
             },
             {
-              duration: 620,
-              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              duration: 640,
+              easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
               pseudoElement: '::view-transition-new(root)',
             },
           )
