@@ -21,9 +21,7 @@
       ;(function () {
         try {
           var t = localStorage.getItem('unyra-site-theme')
-          var pinned = sessionStorage.getItem('unyra-theme-pinned') === '1'
-          var darkPath = location.pathname === '/v2' || location.pathname === '/v5'
-          var dark = t === 'dark' || (!t && !pinned && darkPath)
+          var dark = t === 'dark'
           document.documentElement.dataset.theme = dark ? 'dark' : 'light'
           document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
           var l = localStorage.getItem('unyra-site-locale')
