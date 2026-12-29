@@ -3,6 +3,10 @@
 Unyra 归一的正式官网（已定稿为 **经纬 · 巨幅编辑体** 方向，路由 `/`）。
 早期 5 个备选首页方案完整保存在 git 提交 `725b0f8` 中，不再挂载路由。
 
+- **线上地址**：<https://maplexrain.github.io/>
+- **托管与发布**：GitHub Pages（仓库 `maplexrain/maplexrain.github.io`，`build_type: workflow`）。
+  在本地修改并提交后执行 `git push`（remote 走 SSH：`git@github.com:maplexrain/maplexrain.github.io.git`），`.github/workflows/deploy.yml` 会自动构建 `dist/` 并发布到 Pages，无需手动上传构建产物。
+
 技术栈：React 19 + TypeScript + Vite 6 + Tailwind CSS v4 + motion + lucide-react + React Router v7。
 字体 Fraunces（正/斜可变衬线）自托管在 `public/fonts/`，无外网字体依赖。
 
@@ -32,14 +36,15 @@ Unyra 归一的正式官网（已定稿为 **经纬 · 巨幅编辑体** 方向�
 npm install
 npm run dev            # 本地开发预览
 npm run build          # tsc -b + vite build 生产构建（交付前必跑）
-npm run visual:check   # 无头 Edge 自检（28 项断言，不接管桌面 GUI）并输出截图到 artifacts/v1-final/
+npm run visual:check   # 无头 Edge 自检（31 项断言，不接管桌面 GUI）并输出截图到 artifacts/v1-final/
 ```
 
 ## 目录结构
 
 ```
 public/fonts/             # Fraunces (normal/italic) 自托管 woff2
-public/media/             # 4 张真实客户端截图（讲义、知识地图、课堂、小考试卷）
+public/media/             # 7 张新版高数实拍截图（讲义批注、群聊、消息内阅读、拓扑、课堂、考试、外观）
+.github/workflows/deploy.yml  # GitHub Pages 自动构建与部署（push main 触发）
 src/fonts.css             # 本地字体 @font-face 声明
 src/showcase/
   copy.ts                 # 中英文案（useVariantText）
