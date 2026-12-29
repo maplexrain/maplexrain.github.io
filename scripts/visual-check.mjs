@@ -307,6 +307,17 @@ try {
   await page.waitForTimeout(280)
   await snapStage(page, '15-exam-unified-height.png')
 
+  // 6.6 画廊 7 张新版配图与首屏双截图全部加载成功
+  const heroImgsOk = await page.$$eval('.v1-shot-main, .v1-shot-sub', (imgs) => imgs.every((i) => i.complete && i.naturalWidth > 0))
+  assert(heroImgsOk, '首屏两张新版截图加载成功')
+  await page.locator('#v1-scenes').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(700)
+  const galleryInfo = await page.$$eval('#v1-scenes .v1-gallery-card img', (imgs) =>
+    imgs.map((i) => ({ src: i.getAttribute('src'), ok: i.complete && i.naturalWidth > 0 })),
+  )
+  assert(galleryInfo.length === 7 && galleryInfo.every((g) => g.ok), `画廊 7 张新版实拍图全部加载成功（${galleryInfo.map((g) => g.src).join(', ')}）`)
+  await page.locator('#v1-scenes').screenshot({ path: path.join(OUT, '16-gallery-updated.png') })
+
   // 7. 英文模式验证
   await page.getByRole('button', { name: 'EN', exact: true }).click()
   await page.waitForTimeout(350)

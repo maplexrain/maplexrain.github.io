@@ -70,12 +70,15 @@ const zhV1: VariantText = {
   },
   scenes: {
     title: '软件里的真实样子',
-    sub: '点开看大图。没有花哨包装，就是你每天会对着的桌面。',
+    sub: '点开看大图。都是你装上以后每天会看到的真实界面。',
     items: [
-      { src: '/media/teaching-doc.png', tag: '讲义', title: '清清爽爽的明白纸', desc: '重点、图解、公式排得明明白白。' },
-      { src: '/media/outline-canvas.png', tag: '地图', title: '学过的连成一张网', desc: '所有概念摆在一张画布上，点一下就能回去看。' },
-      { src: '/media/classroom.png', tag: '课堂', title: '有人讲给你听的动画课', desc: '有配音、有字幕、能控制速度，像看视频一样学。' },
-      { src: '/media/exam.png', tag: '练习', title: '手写在纸上也能考', desc: '手机扫码拍照上传手写答卷，AI 导师逐题批改。' },
+      { src: '/media/teaching-doc.png', tag: '讲义', title: '不懂就划一下，重点随手标', desc: '选中词句就能问导师、写批注、挑颜色标记，释义小卡片直接挂在原文上。' },
+      { src: '/media/team-chat.png', tag: '群聊', title: '说一句「想学高数」，团队接着干', desc: '导师搭路线、做题龟出练习、设计龟做课件；交付了什么、参考了哪些资料，看得清清楚楚。' },
+      { src: '/media/inline-delivery.png', tag: '阅读', title: '交付点开就读，不用翻文件夹', desc: '讲义和参考资料在对话旁直接展开，读到哪儿想问就接着问，也能放进标签页。' },
+      { src: '/media/outline-canvas.png', tag: '拓扑', title: '讲义、资料、练习连成一张图', desc: '每个概念学到哪、参考了哪些书，都在画布上一目了然，点一下就能回去。' },
+      { src: '/media/classroom.png', tag: '课堂', title: '有人讲、有字幕的动画小课', desc: '概念卡片一步步展开，配公式板书和旁白字幕，倍速、音效随你调。' },
+      { src: '/media/exam.png', tag: '考试', title: '在电脑上答，也能手写拍照交', desc: '单选、多选配答题卡和计时器，还能上传手写答卷，交给导师龟逐题批改。' },
+      { src: '/media/appearance.png', tag: '外观', title: '十五套配色，也能调自己的主题', desc: '暖纸、琥珀、夜航蓝、Cyber…… 跟着心情换桌面，也能新建或导入专属主题。' },
     ],
   },
   own: {
@@ -138,12 +141,15 @@ const enV1: VariantText = {
   },
   scenes: {
     title: 'What the app actually looks like',
-    sub: 'Click for full size. Real desktop screens, no mockups.',
+    sub: 'Click for full size. Real desktop screens from everyday study.',
     items: [
-      { src: '/media/teaching-doc.png', tag: 'NOTES', title: 'Notes you can breathe in', desc: 'Key ideas, diagrams and structure, cleanly laid out.' },
-      { src: '/media/outline-canvas.png', tag: 'MAP', title: 'Everything connected', desc: 'Your learning lives on one canvas. Click any piece to reopen it.' },
-      { src: '/media/classroom.png', tag: 'CLASS', title: 'Lessons that speak', desc: 'Animated scenes with narration, subtitles and speed control.' },
-      { src: '/media/exam.png', tag: 'PRACTICE', title: 'Paper answers welcome', desc: 'Snap handwritten sheets with your phone and get them graded.' },
+      { src: '/media/teaching-doc.png', tag: 'NOTES & MARKUP', title: 'Highlight, ask, annotate', desc: 'Select a phrase to ask the tutor, jot a note, or pick a color — explanations stay on the page.' },
+      { src: '/media/team-chat.png', tag: 'AGENT CHAT', title: 'Say what you want to learn', desc: 'Tutor, quiz, and design turtles split the work. Deliveries and real sources land in one thread.' },
+      { src: '/media/inline-delivery.png', tag: 'READ IN PLACE', title: 'Open deliveries right in chat', desc: 'Preview notes and references beside the conversation, or pop them into their own tab.' },
+      { src: '/media/outline-canvas.png', tag: 'KNOWLEDGE MAP', title: 'Everything connected', desc: 'Lessons, references, and practice sit on one canvas. Click any card to jump back in.' },
+      { src: '/media/classroom.png', tag: 'CLASSROOM', title: 'Lessons that speak', desc: 'Step-by-step cards, clear formulas, narration and subtitles — with speed and sound controls.' },
+      { src: '/media/exam.png', tag: 'EXAMS', title: 'Test yourself your way', desc: 'Timed questions and an answer card on screen, or upload handwritten work for tutor grading.' },
+      { src: '/media/appearance.png', tag: 'THEMES', title: '15 themes, plus your own', desc: 'Warm paper, amber, midnight blue, Cyber — switch anytime or build your own theme.' },
     ],
   },
   own: {

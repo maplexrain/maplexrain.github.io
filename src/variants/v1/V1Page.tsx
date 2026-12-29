@@ -55,8 +55,11 @@ export function V1Page() {
     'lg:col-span-5 lg:mt-24',
     'lg:col-span-5 lg:-mt-6',
     'lg:col-span-7 lg:mt-12',
+    'lg:col-span-7',
+    'lg:col-span-5 lg:mt-20',
+    'lg:col-span-10 lg:col-start-2',
   ]
-  const ratioClasses = ['aspect-[16/11]', 'aspect-[4/3.6]', 'aspect-[4/3.1]', 'aspect-[16/11]']
+  const ratioClasses = Array(7).fill('aspect-[16/9]')
 
   return (
     <div ref={rootRef} className="v1-root">
@@ -142,13 +145,13 @@ export function V1Page() {
               </div>
               <img
                 src={images.doc}
-                alt={t.scenes.items[0].title}
+                alt={locale === 'zh' ? '讲义阅读与划词批注：14 色标记、选词菜单与行内释义批注' : 'Lesson reading with 14 highlight colors, selection menu and inline meaning tip'}
                 className="v1-shot-main relative z-10 aspect-[16/11.5] w-full object-cover object-top"
               />
               <div className="relative z-20 -mt-20 ml-0 w-[56%] sm:-ml-4 lg:ml-6">
                 <img
                   src={images.map}
-                  alt={t.scenes.items[1].title}
+                  alt={locale === 'zh' ? '高等数学知识拓扑图：讲义节点与参考资料节点相连' : 'Calculus knowledge topology linking lessons and reference nodes'}
                   className="v1-shot-sub aspect-[16/11] w-full object-cover"
                 />
               </div>
@@ -222,8 +225,8 @@ export function V1Page() {
                 <button type="button" className="v1-gallery-card" onClick={() => setLightbox(i)}>
                   <img src={item.src} alt={item.title} loading="lazy" className={ratioClasses[i]} />
                   <div className="mt-5 flex items-baseline gap-4 border-t border-[var(--v-rule)] pt-4">
-                    <span className="font-mono text-xs text-[var(--v-accent)]">0{i + 1} / {item.tag}</span>
-                    <div>
+                    <span className="shrink-0 whitespace-nowrap font-mono text-xs text-[var(--v-accent)]">0{i + 1} / {item.tag}</span>
+                    <div className="min-w-0">
                       <h3 className="v1-serif text-2xl font-medium">{item.title}</h3>
                       <p className="mt-1.5 text-sm text-[var(--v-muted)]">{item.desc}</p>
                     </div>
